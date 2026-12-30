@@ -1,9 +1,9 @@
-"""Reads runhold.ini. Every setting has a safe default; mistakes are reported in plain words."""
+"""Reads runnerlight.ini. Every setting has a safe default; mistakes are reported in plain words."""
 import configparser
 import os
 from urllib.parse import urlsplit
 
-DEFAULT_PATH = "/etc/runhold/runhold.ini"
+DEFAULT_PATH = "/etc/runnerlight/runnerlight.ini"
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
@@ -31,7 +31,7 @@ def _http_url(name, value, required=False):
 
 class Config:
     def __init__(self, path=None):
-        self.path = path or os.environ.get("RUNHOLD_CONFIG") or DEFAULT_PATH
+        self.path = path or os.environ.get("RUNNERLIGHT_CONFIG") or DEFAULT_PATH
         # No interpolation: passwords and URLs may hold a percent sign.
         ini = configparser.ConfigParser(interpolation=None)
         try:
@@ -102,10 +102,10 @@ class Config:
             raise ConfigError("[report] day must be a day of the week, such as sunday")
         self.report_hour = self._int("report", "hour", 8, 0, 23)
 
-        # The key with which another Runhold may read this one's summary.
+        # The key with which another Runnerlight may read this one's summary.
         self.site_key = self._secret("web", "site_key_file", required=False)
         if self.site_key and len(self.site_key) < 32:
-            raise ConfigError("[web] site_key_file must hold at least 32 characters. Make one: runhold site-key")
+            raise ConfigError("[web] site_key_file must hold at least 32 characters. Make one: runnerlight site-key")
         self.sites = []
         for section in ini.sections():
             if section.startswith("site:"):
@@ -118,7 +118,7 @@ class Config:
             self.sso = self._sso()
         self.licence_file = self._get("licence", "file") or os.path.join(os.path.dirname(self.path), "licence")
 
-        self.data_dir = self._get("storage", "data_dir") or "/var/lib/runhold"
+        self.data_dir = self._get("storage", "data_dir") or "/var/lib/runnerlight"
         self.keep_days = self._int("storage", "keep_days", 30, 1, 3650)
 
     def _sso(self):

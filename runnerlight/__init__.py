@@ -1,4 +1,4 @@
-"""Runhold: CI runners for GitLab in networks that nothing outside can reach."""
+"""Runnerlight: CI runners for GitLab in networks that nothing outside can reach."""
 import os
 
 _HERE = os.path.dirname(os.path.abspath(__file__))

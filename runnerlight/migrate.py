@@ -136,7 +136,7 @@ class Runner:
                 values["subscription_id"] = self.options.get("azure-subscription-id", [""])[-1]
                 values["resource_group_name"] = self.options.get("azure-resource-group", [""])[-1]
             scale.update(plugin=plugin, plugin_config=values, connector_config={"username": "PUT-THE-LOGIN-USER-HERE"})
-            self.note("Runhold writes Terraform for AWS only. Create the %s yourself, with an image that has Docker, and fill in "
+            self.note("Runnerlight writes Terraform for AWS only. Create the %s yourself, with an image that has Docker, and fill in "
                       "`plugin_config`." % ("instance group" if self.driver == "google" else "scale set"))
         else:
             scale.update(plugin="PUT-THE-PLUGIN-HERE", plugin_config={"name": self.group})
@@ -234,7 +234,7 @@ def arguments(parser):
     parser.description = ("Reads a config.toml that uses Docker Machine and writes the new one, Terraform for AWS and a list "
                           "of what to check. The old file stays as it is, and nothing is sent anywhere.")
     parser.add_argument("file", help="usually /etc/gitlab-runner/config.toml")
-    parser.add_argument("--out", default="runhold-migration", help="folder for the files (default: %(default)s)")
+    parser.add_argument("--out", default="runnerlight-migration", help="folder for the files (default: %(default)s)")
 
 
 def run(given):

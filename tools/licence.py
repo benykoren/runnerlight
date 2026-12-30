@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The owner's tool. Never ship the secret key, and keep a copy of it: without it no licence can be renewed.
 
-  tools/licence.py key  runhold-secret.key                 once; also writes runhold/licence.pub
-  tools/licence.py make runhold-secret.key "Acme" 100 2027-12-31 > licence
+  tools/licence.py key  runnerlight-secret.key                 once; also writes runnerlight/licence.pub
+  tools/licence.py make runnerlight-secret.key "Acme" 100 2027-12-31 > licence
 """
 import datetime
 import os
@@ -10,7 +10,7 @@ import secrets
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from runhold import ed25519, licence  # noqa: E402
+from runnerlight import ed25519, licence  # noqa: E402
 
 if len(sys.argv) == 3 and sys.argv[1] == "key":
     secret = secrets.token_bytes(32)

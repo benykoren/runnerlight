@@ -1,8 +1,8 @@
 # Security
 
-**Found a weakness?** Please do not open an issue. Use "Report a vulnerability" on the Security tab of this repository, or write to CONTACT_EMAIL. You get an answer within five working days. Fixes go into the newest version.
+**Found a weakness?** Please do not open an issue. Use "Report a vulnerability" on the Security tab of this repository, or write to bnykor@gmail.com. You get an answer within five working days. Fixes go into the newest version.
 
-## What Runhold can and cannot do
+## What Runnerlight can and cannot do
 
 | | |
 |---|---|
@@ -21,6 +21,6 @@
 Each release has a `.sha256` file, and GitHub's signed statement of where it was built:
 
 ```sh
-sha256sum -c runhold-*.tar.gz.sha256
-gh attestation verify runhold-*.tar.gz --repo OWNER/REPO
+sha256sum -c runnerlight-*.tar.gz.sha256
+gh attestation verify runnerlight-*.tar.gz --repo benykoren/runnerlight
 ```

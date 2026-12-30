@@ -1,4 +1,4 @@
-"""Questions instead of a settings file: `runhold setup` for a server, `runhold try` for a first look without installing."""
+"""Questions instead of a settings file: `runnerlight setup` for a server, `runnerlight try` for a first look without installing."""
 import getpass
 import os
 import re
@@ -51,12 +51,12 @@ def gitlab_address(default=""):
 
 
 def token_link(url):
-    return "%s/-/user_settings/personal_access_tokens?%s" % (url, urlencode({"name": "Runhold", "scopes": "read_api"}))
+    return "%s/-/user_settings/personal_access_tokens?%s" % (url, urlencode({"name": "Runnerlight", "scopes": "read_api"}))
 
 
 def sign_in(url, ca_file="", token=""):
     """Asks until GitLab accepts. Returns (GitLab, token, certificate file)."""
-    print("\nRunhold needs an access token that can only read. This page makes one, with the right box already ticked:\n  %s" % token_link(url))
+    print("\nRunnerlight needs an access token that can only read. This page makes one, with the right box already ticked:\n  %s" % token_link(url))
     while True:
         token = token or getpass.getpass("Token (it stays hidden): ").strip()
         if not token:
@@ -79,7 +79,7 @@ def sign_in(url, ca_file="", token=""):
         try:
             more = set(gitlab.get("/personal_access_tokens/self").get("scopes") or []) - {"read_api", "read_user", "self_rotate"}
             if more:
-                print("  Note: this token can do more than Runhold needs (%s). One with read_api only is safer." % ", ".join(sorted(more)))
+                print("  Note: this token can do more than Runnerlight needs (%s). One with read_api only is safer." % ", ".join(sorted(more)))
         except GitLabError:
             pass  # group and project tokens, or an older GitLab
         return gitlab, token, ca_file, url
@@ -128,7 +128,7 @@ def local_runner():
         pass
     if os.path.exists(RUNNER_CONFIG):
         print("  There is a runner here, but it does not show its numbers. Add this as the first line of %s\n"
-              "  and restart it, then Runhold can say when it is full:  listen_address = \"127.0.0.1:9252\"" % RUNNER_CONFIG)
+              "  and restart it, then Runnerlight can say when it is full:  listen_address = \"127.0.0.1:9252\"" % RUNNER_CONFIG)
         return METRICS
     return ""
 
@@ -140,7 +140,7 @@ def write(path, text, mode=0o640):
 
 
 def setup(path, start):
-    """Fills in the settings of an installed Runhold. start(config) checks them, and tells whether all is well."""
+    """Fills in the settings of an installed Runnerlight. start(config) checks them, and tells whether all is well."""
     from .web import hash_password
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
@@ -189,7 +189,7 @@ def try_it(serve, port):
     print()
     groups, projects = choose(gitlab)
     metrics = local_runner()
-    folder = tempfile.mkdtemp(prefix="runhold-")  # readable by this user only
+    folder = tempfile.mkdtemp(prefix="runnerlight-")  # readable by this user only
     try:
         write(os.path.join(folder, "token"), token, 0o600)
         text = ""
@@ -197,13 +197,13 @@ def try_it(serve, port):
                                     ("gitlab", "projects", ", ".join(projects)), ("gitlab", "ca_file", ca_file), ("runner", "metrics_urls", metrics),
                                     ("web", "listen", "127.0.0.1:%d" % port), ("storage", "data_dir", folder)):
             text = with_value(text, section, key, value)
-        write(os.path.join(folder, "runhold.ini"), text.lstrip("\n"), 0o600)
-        return serve(Config(os.path.join(folder, "runhold.ini")))
+        write(os.path.join(folder, "runnerlight.ini"), text.lstrip("\n"), 0o600)
+        return serve(Config(os.path.join(folder, "runnerlight.ini")))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 
 
 def restart():
     if shutil.which("systemctl"):
-        return subprocess.run(["systemctl", "restart", "runhold"]).returncode == 0
+        return subprocess.run(["systemctl", "restart", "runnerlight"]).returncode == 0
     return False

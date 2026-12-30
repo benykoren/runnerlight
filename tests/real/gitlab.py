@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runhold against a real GitLab and a real runner, both in docker on this machine. Takes about ten minutes.
+"""Runnerlight against a real GitLab and a real runner, both in docker on this machine. Takes about ten minutes.
 
   VERSION=19.7.0 python3 tests/real/gitlab.py
 """
@@ -14,16 +14,16 @@ import urllib.request
 
 TOP = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, TOP)
-from runhold import cost, load  # noqa: E402
-from runhold.config import Config  # noqa: E402
-from runhold.gitlab import read_metrics  # noqa: E402
-from runhold.store import Store  # noqa: E402
-from runhold.watcher import MACHINERY, Watcher  # noqa: E402
+from runnerlight import cost, load  # noqa: E402
+from runnerlight.config import Config  # noqa: E402
+from runnerlight.gitlab import read_metrics  # noqa: E402
+from runnerlight.store import Store  # noqa: E402
+from runnerlight.watcher import MACHINERY, Watcher  # noqa: E402
 
 VERSION = os.environ.get("VERSION", "19.7.0")
 URL = "http://127.0.0.1:8929"
 METRICS = "http://127.0.0.1:9252/metrics"
-OMNIBUS = ("external_url 'http://runhold-gitlab'; puma['worker_processes'] = 0; sidekiq['concurrency'] = 5; "
+OMNIBUS = ("external_url 'http://runnerlight-gitlab'; puma['worker_processes'] = 0; sidekiq['concurrency'] = 5; "
            "prometheus_monitoring['enable'] = false; gitlab_rails['initial_root_password'] = 'Throwaway-%s'" % os.urandom(8).hex())
 JOBS = """
 default: {image: "alpine:3.22"}
@@ -75,11 +75,11 @@ def awake():
 
 def main():
     folder = tempfile.mkdtemp()
-    sh("docker", "network", "create", "runhold")
-    sh("docker", "run", "-d", "--name", "runhold-gitlab", "--network", "runhold", "-p", "127.0.0.1:8929:80", "--shm-size", "256m",
+    sh("docker", "network", "create", "runnerlight")
+    sh("docker", "run", "-d", "--name", "runnerlight-gitlab", "--network", "runnerlight", "-p", "127.0.0.1:8929:80", "--shm-size", "256m",
        "-e", "GITLAB_OMNIBUS_CONFIG=" + OMNIBUS, "gitlab/gitlab-ce:%s-ce.0" % VERSION)
     until("GitLab answers", awake, 900)
-    made = sh("docker", "exec", "runhold-gitlab", "gitlab-rails", "runner", """
+    made = sh("docker", "exec", "runnerlight-gitlab", "gitlab-rails", "runner", """
       root = User.find_by_username('root')
       [%w[api], %w[read_api]].each { |s| puts 'TOKEN ' + root.personal_access_tokens.create!(name: s[0], scopes: s, expires_at: 7.days.from_now).token }""")
     admin, reader = [line.split()[1] for line in made.splitlines() if line.startswith("TOKEN ")]
@@ -89,14 +89,14 @@ def main():
     runner = api("POST", "/user/runners", admin, {"runner_type": "group_type", "group_id": group["id"], "description": "build-1", "run_untagged": True})
     os.makedirs(folder + "/runner")
     with open(folder + "/runner/config.toml", "w") as out:
-        out.write('concurrent = 2\ncheck_interval = 3\nlisten_address = ":9252"\n[[runners]]\nname = "build-1"\nurl = "http://runhold-gitlab"\ntoken = "%s"\n'
-                  'executor = "docker"\n[runners.docker]\nimage = "alpine:3.22"\nnetwork_mode = "runhold"\n' % runner["token"])
-    sh("docker", "run", "-d", "--name", "runhold-runner", "--network", "runhold", "-p", "127.0.0.1:9252:9252", "-v", folder + "/runner:/etc/gitlab-runner",
+        out.write('concurrent = 2\ncheck_interval = 3\nlisten_address = ":9252"\n[[runners]]\nname = "build-1"\nurl = "http://runnerlight-gitlab"\ntoken = "%s"\n'
+                  'executor = "docker"\n[runners.docker]\nimage = "alpine:3.22"\nnetwork_mode = "runnerlight"\n' % runner["token"])
+    sh("docker", "run", "-d", "--name", "runnerlight-runner", "--network", "runnerlight", "-p", "127.0.0.1:9252:9252", "-v", folder + "/runner:/etc/gitlab-runner",
        "-v", "/var/run/docker.sock:/var/run/docker.sock", "gitlab/gitlab-runner:v" + VERSION)
 
     with open(folder + "/token", "w") as out:
-        out.write(reader)  # Runhold gets the token that can only read
-    with open(folder + "/runhold.ini", "w") as out:
+        out.write(reader)  # Runnerlight gets the token that can only read
+    with open(folder + "/runnerlight.ini", "w") as out:
         out.write("[gitlab]\nurl = %s\ntoken_file = %s/token\ngroups = team\npoll_seconds = 5\n[runner]\nmetrics_urls = %s\n[cost]\nmonth = 1000\n"
                   "[storage]\ndata_dir = %s/data\n" % (URL, folder, METRICS, folder))
 
@@ -107,11 +107,11 @@ def main():
             return None
     seen = until("the runner shows its numbers", shows, 60, 2)
     want("the runner says its version and size", (seen["version"], seen["concurrent"]) == (VERSION, 2), seen)
-    said = subprocess.run([sys.executable, TOP + "/main.py", "--config", folder + "/runhold.ini", "check"], capture_output=True, text=True).stdout
+    said = subprocess.run([sys.executable, TOP + "/main.py", "--config", folder + "/runnerlight.ini", "check"], capture_output=True, text=True).stdout
     print(said)
-    want("`runhold check` reads GitLab, the group and the runner", said.count("PROBLEM") == 1 and "PROBLEM  dashboard password" in said and "group team: 1 projects" in said)
+    want("`runnerlight check` reads GitLab, the group and the runner", said.count("PROBLEM") == 1 and "PROBLEM  dashboard password" in said and "group team: 1 projects" in said)
 
-    config = Config(folder + "/runhold.ini")
+    config = Config(folder + "/runnerlight.ini")
     store = Store(config.data_dir)
     watcher = Watcher(config, store)
     watcher.look()
@@ -154,7 +154,7 @@ def main():
     figures = cost.figures(config, store, 2, now)
     want("the project has a price", 0 < figures["projects"][project["id"]] < 5, figures)
     store.close()
-    print("\nRunhold works with GitLab %s and its runner." % VERSION)
+    print("\nRunnerlight works with GitLab %s and its runner." % VERSION)
 
 
 if __name__ == "__main__":

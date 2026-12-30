@@ -15,9 +15,9 @@ TOP = os.path.dirname(HERE)
 sys.path[:0] = [HERE, TOP]
 from fake import TOKEN  # noqa: E402
 from test_paid_and_cloud import More, visit  # noqa: E402
-from runhold import advise, demo, setup  # noqa: E402
-from runhold.config import Config  # noqa: E402
-from runhold.web import make_server, password_matches  # noqa: E402
+from runnerlight import advise, demo, setup  # noqa: E402
+from runnerlight.config import Config  # noqa: E402
+from runnerlight.web import make_server, password_matches  # noqa: E402
 
 
 class Terminal:
@@ -73,9 +73,9 @@ class Questions(More):
     def test_setup_from_nothing_to_a_dashboard(self):
         folder = os.path.join(self.folder, "etc")
         os.makedirs(folder)
-        with open(TOP + "/runhold.ini.example") as handle:
-            text = handle.read().replace("/etc/runhold/", folder + "/").replace("/var/lib/runhold", self.folder + "/data2")
-        path = os.path.join(folder, "runhold.ini")
+        with open(TOP + "/runnerlight.ini.example") as handle:
+            text = handle.read().replace("/etc/runnerlight/", folder + "/").replace("/var/lib/runnerlight", self.folder + "/data2")
+        path = os.path.join(folder, "runnerlight.ini")
         with open(path, "w") as out:
             out.write(text)
         os.chmod(path, 0o640)
@@ -85,7 +85,7 @@ class Questions(More):
         person.type("ftp://x")
         person.until("must start with http")
         person.type(self.fake.url)
-        self.assertIn("personal_access_tokens?name=Runhold&scopes=read_api", person.until("hidden)"))
+        self.assertIn("personal_access_tokens?name=Runnerlight&scopes=read_api", person.until("hidden)"))
         person.type("wrong")
         person.until("token was refused")
         person.until("hidden)")
@@ -125,7 +125,7 @@ class Questions(More):
         person.type(self.fake.url)
         person.until("hidden)")
         person.type(TOKEN)
-        self.assertIn("can do more than Runhold needs (api)", person.until("commas"))
+        self.assertIn("can do more than Runnerlight needs (api)", person.until("commas"))
         person.type("platform")
         person.until("Open ")
         url = person.until("   (Ctrl")
@@ -138,7 +138,7 @@ class Questions(More):
         # Another site that points its own name at this address gets nothing.
         self.assertEqual(visit(url + "/api/overview", {"Host": "evil.example:80"}).status, 401)
         person.close()
-        self.assertEqual([f for f in os.listdir(self.folder) if f.startswith("runhold-")], [])
+        self.assertEqual([f for f in os.listdir(self.folder) if f.startswith("runnerlight-")], [])
 
 
 class History(More):

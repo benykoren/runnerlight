@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run on a machine WITH internet. Makes one file to carry into the closed network.
-#   tools/make-bundle.sh                                   Runhold only (you already have runners)
+#   tools/make-bundle.sh                                   Runnerlight only (you already have runners)
 #   tools/make-bundle.sh --runner v19.7.0                  with GitLab's official runner of that version
 #   tools/make-bundle.sh --runner v19.7.0 --image alpine:3.22   and container images for your jobs (needs docker)
 set -eu
@@ -19,9 +19,9 @@ while [ $# -gt 0 ]; do
 done
 case $arch in amd64) helper=x86_64;; arm64) helper=arm64;; *) die "--arch is amd64 or arm64";; esac
 
-name=runhold-$version-linux-$arch; work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+name=runnerlight-$version-linux-$arch; work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 out=$work/$name; mkdir "$out"
-cp -R runhold main.py VERSION LICENSE install.sh runhold.ini.example README.md kubernetes "$out/"
+cp -R runnerlight main.py VERSION LICENSE install.sh runnerlight.ini.example README.md kubernetes "$out/"
 find "$out" -name __pycache__ -type d -prune -exec rm -rf {} +
 
 if [ -n "$runner" ]; then

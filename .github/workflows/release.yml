@@ -20,8 +20,8 @@ jobs:
         run: |
           [ "v$(cat VERSION)" = "$GITHUB_REF_NAME" ] || { echo "The tag and VERSION differ"; exit 1; }
           if grep -rnE 'LICENSOR_NAME|CONTACT_EMAIL|REPO_URL' LICENSE README.md SECURITY.md; then echo "Fill these in first"; exit 1; fi
-          [ -s runhold/licence.pub ] || { echo "runhold/licence.pub is missing: tools/licence.py key"; exit 1; }
-      - run: python3 tests/test_runhold.py && python3 tests/test_paid_and_cloud.py && python3 tests/test_cost.py && python3 tests/test_operations.py
+          [ -s runnerlight/licence.pub ] || { echo "runnerlight/licence.pub is missing: tools/licence.py key"; exit 1; }
+      - run: python3 tests/test_runnerlight.py && python3 tests/test_paid_and_cloud.py && python3 tests/test_cost.py && python3 tests/test_operations.py
       - run: |
           tools/make-bundle.sh --arch amd64
           tools/make-bundle.sh --arch arm64
@@ -66,5 +66,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           awk -v v="## $version" 'index($0, v) == 1 {on = 1; next} /^## / {on = 0} on' CHANGELOG.md >/tmp/notes.md
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Runhold $version" --notes-file /tmp/notes.md \
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Runnerlight $version" --notes-file /tmp/notes.md \
             dist/*.tar.gz dist/*.sha256 dist/*.tgz

@@ -186,7 +186,7 @@ function show(d) {
   table("advice", d.advice ? d.advice.table : [], [["Jobs at once", r => mark(r, r.size + (r.size === d.advice.size ? ", today" : ""))],
     ["95% of the jobs would wait up to", r => mark(r, r.text), true]], "");
   document.querySelector("#advice-part details").hidden = !d.advice || !d.advice.table.length;
-  by("version").textContent = "Runhold " + d.version + ".";
+  by("version").textContent = "Runnerlight " + d.version + ".";
 }
 
 async function round() {
@@ -197,7 +197,7 @@ async function round() {
     if (!answer.ok) throw new Error(answer.status);
     show(await answer.json());
   } catch (error) {
-    by("verdict").textContent = "This page lost its connection to Runhold.";
+    by("verdict").textContent = "This page lost its connection to Runnerlight.";
     by("why").textContent = "What is shown below may be old. Trying again.";
     next = 5;
   }
@@ -215,6 +215,6 @@ if (by("login")) {
     try {
       const answer = await fetch("/login", {method: "POST", body: new URLSearchParams({password: by("password").value})});
       if (answer.ok) location.href = "/"; else problem.textContent = (await answer.json()).error;
-    } catch (error) { problem.textContent = "Runhold does not answer. Try again."; }
+    } catch (error) { problem.textContent = "Runnerlight does not answer. Try again."; }
   });
 } else round();

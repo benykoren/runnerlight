@@ -1,4 +1,4 @@
-"""Runhold's own numbers in the form Prometheus reads. Counts only: no names of jobs, projects or people."""
+"""Runnerlight's own numbers in the form Prometheus reads. Counts only: no names of jobs, projects or people."""
 
 
 def text(view):
@@ -6,7 +6,7 @@ def text(view):
     waits = [view["now"] - (j["waiting_since"] or view["now"]) for j in pending]
     day = view["day"]
     rows = [
-        ("up", "1 when Runhold could read GitLab in its last round.", [("", int(not view["problem"] and bool(view["checked_at"])))]),
+        ("up", "1 when Runnerlight could read GitLab in its last round.", [("", int(not view["problem"] and bool(view["checked_at"])))]),
         ("jobs", "Jobs of the watched projects now.", [('{status="pending"}', len(pending)), ('{status="running"}', len(view["open"]) - len(pending))]),
         ("jobs_waiting_long", "Jobs that have waited longer than waiting_minutes.", [("", sum(w >= view["waiting_minutes"] * 60 for w in waits))]),
         ("longest_wait_seconds", "How long the first job in the queue has waited.", [("", round(max(waits, default=0), 1))]),
@@ -21,9 +21,9 @@ def text(view):
     lines = []
     for name, words, values in rows:
         if values:
-            lines += ["# HELP runhold_%s %s" % (name, words), "# TYPE runhold_%s gauge" % name]
-            lines += ["runhold_%s%s %s" % (name, labels, value) for labels, value in values]
-    lines += ["# HELP runhold_build_info The version that runs.", "# TYPE runhold_build_info gauge", 'runhold_build_info{version="%s"} 1' % quoted(view["version"])]
+            lines += ["# HELP runnerlight_%s %s" % (name, words), "# TYPE runnerlight_%s gauge" % name]
+            lines += ["runnerlight_%s%s %s" % (name, labels, value) for labels, value in values]
+    lines += ["# HELP runnerlight_build_info The version that runs.", "# TYPE runnerlight_build_info gauge", 'runnerlight_build_info{version="%s"} 1' % quoted(view["version"])]
     return "\n".join(lines) + "\n"
 
 

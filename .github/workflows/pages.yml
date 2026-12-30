@@ -1,5 +1,5 @@
 # The product page, the converter and the demo. Runs by hand only: Actions > Pages > Run workflow.
-# Before the first time: Settings > Pages > Source: GitHub Actions, and a repository variable CONTACT_EMAIL.
+# Before the first time: Settings > Pages > Source: GitHub Actions.
 name: Pages
 on: workflow_dispatch
 permissions: {}
@@ -19,7 +19,7 @@ jobs:
         with: {persist-credentials: false}
       - run: tools/make-site.py --repo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --email "$EMAIL"
         env:
-          EMAIL: ${{ vars.CONTACT_EMAIL }}
+          EMAIL: bnykor@gmail.com
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with: {path: dist/site}

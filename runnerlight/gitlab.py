@@ -1,6 +1,6 @@
 """A small read-only client for GitLab's REST API, and a reader of the runner's own metrics.
 
-Runhold always asks; nothing has to reach it from outside. That is what lets it work in a closed network.
+Runnerlight always asks; nothing has to reach it from outside. That is what lets it work in a closed network.
 """
 import json
 import re
@@ -47,7 +47,7 @@ class GitLab:
     def get(self, path, params=()):
         url = self.base + path + ("?" + urlencode(list(params)) if params else "")
         request = urllib.request.Request(url, headers={
-            "PRIVATE-TOKEN": self._token, "Accept": "application/json", "User-Agent": "runhold"})
+            "PRIVATE-TOKEN": self._token, "Accept": "application/json", "User-Agent": "runnerlight"})
         try:
             with self._opener.open(request, timeout=TIMEOUT) as response:
                 body = response.read(MAX_BODY + 1)

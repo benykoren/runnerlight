@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Runhold: see into your GitLab CI runners</title>
+<title>Runnerlight: see into your GitLab CI runners</title>
 <meta name="description" content="Why jobs wait, what broke, and how to leave Docker Machine before GitLab 20.0. Runs on your own machines.">
 <style>
 :root{color-scheme:light dark;--ground:#f3f5f4;--sheet:#fff;--ink:#17211f;--quiet:#5a6865;--line:#d6dddb;--busy:#1f6f63;--on:#fff}
@@ -26,7 +26,7 @@ footer{color:var(--quiet);font-size:13px;margin-top:72px;padding-bottom:40px}
 </head>
 <body>
 <main>
-<span class="brand">Runhold</span>
+<span class="brand">Runnerlight</span>
 <h1>Know why your CI jobs wait, and what to do</h1>
 <p class="lead">A dashboard for GitLab™ runners on your servers, in Kubernetes or in the cloud. It runs inside your network, and it moves you off Docker Machine before GitLab 20.0.</p>
 <a class="go" href="demo.html">See the live demo</a><a class="more" href="REPO_URL">Get it on GitHub</a><a class="more" href="#price">Price</a>
@@ -45,19 +45,19 @@ footer{color:var(--quiet);font-size:13px;margin-top:72px;padding-bottom:40px}
 <p>Give it one number, your monthly bill or the price of a machine. It shows what each project costs, and how much went to runners with no job on them.</p>
 
 <h2>In Kubernetes too</h2>
-<pre>helm install runhold ./kubernetes/chart --set gitlab.url=https://gitlab.example.com --set gitlab.groups=my-group</pre>
+<pre>helm install runnerlight ./kubernetes/chart --set gitlab.url=https://gitlab.example.com --set gitlab.groups=my-group</pre>
 <p>It may list the pods of your runner, and nothing else. It then says why a job's pod does not start, and which one ran out of memory.</p>
 
 <h2>Nothing reaches in, nothing goes out</h2>
 <ul>
-<li>Runhold asks GitLab for news, so it needs no webhook and no open port.</li>
+<li>Runnerlight asks GitLab for news, so it needs no webhook and no open port.</li>
 <li>No telemetry and no licence server. History stays in one file on your machine.</li>
 <li>The dashboard is plain Python with no packages to install.</li>
 </ul>
 
 <h2>Updates arrive as a file and can go back</h2>
-<pre>tar -xzf runhold-VERSION-linux-amd64.tar.gz
-cd runhold-VERSION-linux-amd64
+<pre>tar -xzf runnerlight-VERSION-linux-amd64.tar.gz
+cd runnerlight-VERSION-linux-amd64
 sudo ./install.sh</pre>
 <p>Every file is checked before anything changes. If the new version does not answer, the old one returns by itself.</p>
 
@@ -67,12 +67,12 @@ sudo ./install.sh</pre>
 <section class="paid" id="price">
 <h2>Free up to 20 jobs at once</h2>
 <p>Above that size a licence starts at $3,000 a year. It also puts several sites on one page and adds single sign-on. Nothing stops working when you outgrow the free size: you see a notice.</p>
-<a class="go" href="mailto:CONTACT_EMAIL?subject=Runhold%20licence">Ask for a licence</a>
+<a class="go" href="mailto:CONTACT_EMAIL?subject=Runnerlight%20licence">Ask for a licence</a>
 </section>
 </main>
 <footer>
 <p>Version VERSION is early: try it beside what you have before you rely on it.</p>
-<p>GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Runhold is not affiliated with, endorsed, sponsored or approved by GitLab Inc.</p>
+<p>GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Runnerlight is not affiliated with, endorsed, sponsored or approved by GitLab Inc.</p>
 </footer>
 </body>
 </html>

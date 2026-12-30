@@ -1,4 +1,4 @@
-"""Runhold's command line."""
+"""Runnerlight's command line."""
 import argparse
 import getpass
 import logging
@@ -28,7 +28,7 @@ def has_password(config):
 
 def serve(config, no_password=False, watcher=None):
     if not no_password and not has_password(config):
-        print("No dashboard password yet. Run: runhold set-password", file=sys.stderr)
+        print("No dashboard password yet. Run: runnerlight set-password", file=sys.stderr)
     store = watcher.store if watcher else Store(config.data_dir)
     watcher, teller, stop = watcher or Watcher(config, store), Teller(config, store), threading.Event()
     server = make_server(config, store, watcher, no_password)
@@ -49,7 +49,7 @@ def serve(config, no_password=False, watcher=None):
         if sys.stdout.isatty():
             webbrowser.open(address)
     else:
-        logging.info("runhold %s on %s:%d", __version__, *server.server_address[:2])
+        logging.info("runnerlight %s on %s:%d", __version__, *server.server_address[:2])
     stop.wait()
     server.shutdown()
     watching.join(timeout=30)
@@ -104,7 +104,7 @@ def check(config):
             line(False, str(error))
     for site in config.sites:
         try:
-            line(True, "site %s: Runhold %s" % (site["name"], ask_site(site)["version"]))
+            line(True, "site %s: Runnerlight %s" % (site["name"], ask_site(site)["version"]))
         except (GitLabError, OSError) as error:
             line(False, "site %s: %s" % (site["name"], error))
     if config.sso:
@@ -155,7 +155,7 @@ def test_alert(config):
     if not teller.ways():
         print("No webhook or mail server is set under [alerts].", file=sys.stderr)
         return 1
-    worked = teller.send("Test from Runhold: alerts reach you.")
+    worked = teller.send("Test from Runnerlight: alerts reach you.")
     print("Sent." if worked else "Nothing was sent; see the lines above.")
     return 0 if worked else 1
 
@@ -189,16 +189,16 @@ def show_advice(config):
 
 
 def questions(path):
-    """`runhold setup`: also what the installer runs at the end of a first installation."""
+    """`runnerlight setup`: also what the installer runs at the end of a first installation."""
     def start(config):
         good = check(config) == 0
         return setup.restart() and good
 
-    return setup.setup(path or os.environ.get("RUNHOLD_CONFIG") or DEFAULT_PATH, start)
+    return setup.setup(path or os.environ.get("RUNNERLIGHT_CONFIG") or DEFAULT_PATH, start)
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="runhold", description="CI runners you can see into.")
+    parser = argparse.ArgumentParser(prog="runnerlight", description="CI runners you can see into.")
     parser.add_argument("--config", help="settings file (default: %s)" % DEFAULT_PATH)
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
     with_settings = {"serve": (serve, "run the dashboard and the alerts"),
@@ -213,7 +213,7 @@ def main():
     for name, words in (("try", "look at your own GitLab now, without installing"), ("demo", "look at made-up jobs, without GitLab")):
         commands.add_parser(name, help=words, description=words).add_argument("--port", type=int, default=8080)
     commands.add_parser("version", help="print the version")
-    commands.add_parser("site-key", help="make a key with which another Runhold may read this one's summary")
+    commands.add_parser("site-key", help="make a key with which another Runnerlight may read this one's summary")
     migrate.arguments(commands.add_parser("migrate", help="turn a Docker Machine setup into one for GitLab's autoscaler"))
     fleet.arguments(commands.add_parser("cloud-setup", help="write the files for a new autoscaled setup on AWS"))
     aws.arguments(commands.add_parser("aws", help="autoscaled runners in your AWS account, made with one command"))

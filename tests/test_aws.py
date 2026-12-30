@@ -1,4 +1,4 @@
-"""`runhold aws` from start to end against moto, a simulation of AWS, with Amazon's own command line.
+"""`runnerlight aws` from start to end against moto, a simulation of AWS, with Amazon's own command line.
 
   pip install awscli 'moto[server]' ; python3 tests/test_aws.py
 
@@ -26,7 +26,7 @@ sys.path[:0] = [HERE, TOP]
 from fake import TOKEN, Fake  # noqa: E402
 from test_first_day import Terminal  # noqa: E402
 from test_paid_and_cloud import OLD  # noqa: E402
-from runhold import __version__  # noqa: E402
+from runnerlight import __version__  # noqa: E402
 
 
 def free_port():
@@ -46,7 +46,7 @@ class Aws(unittest.TestCase):
         port = free_port()
         self.env = dict(os.environ, AWS_ENDPOINT_URL="http://127.0.0.1:%d" % port, AWS_ACCESS_KEY_ID="x", AWS_SECRET_ACCESS_KEY="x",
                         AWS_DEFAULT_REGION="eu-west-1", AWS_EC2_METADATA_DISABLED="true", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1",
-                        RUNHOLD_PAUSE="0.2", PYTHONDONTWRITEBYTECODE="1")
+                        RUNNERLIGHT_PAUSE="0.2", PYTHONDONTWRITEBYTECODE="1")
         cloud = subprocess.Popen(["moto_server", "-p", str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(cloud.wait)
         self.addCleanup(cloud.terminate)
@@ -78,7 +78,7 @@ class Aws(unittest.TestCase):
         self.addCleanup(downloads.server_close)
         self.addCleanup(downloads.shutdown)
         threading.Thread(target=downloads.serve_forever, daemon=True).start()
-        self.env["RUNHOLD_RUNNER_DOWNLOADS"] = "http://127.0.0.1:%d" % downloads.server_address[1]
+        self.env["RUNNERLIGHT_RUNNER_DOWNLOADS"] = "http://127.0.0.1:%d" % downloads.server_address[1]
         self.runner_token, self.read_token = self.write("runner-token", "glrt-new\n"), self.write("read-token", TOKEN)
 
     def write(self, name, text):
@@ -92,7 +92,7 @@ class Aws(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout or "{}")
 
-    def runhold(self, *words):
+    def runnerlight(self, *words):
         return subprocess.run([sys.executable, TOP + "/main.py", "aws", *words], env=self.env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
 
     def be_the_manager(self):
@@ -100,10 +100,10 @@ class Aws(unittest.TestCase):
         root, port = os.path.join(self.folder, "root"), free_port()
         service = self.write("service", """#!/bin/sh
 echo "$*" >>%(f)s/service-calls
-[ "$*" = "restart runhold" ] || exit 0
+[ "$*" = "restart runnerlight" ] || exit 0
 [ ! -f %(f)s/pid ] || kill $(cat %(f)s/pid) 2>/dev/null; sleep 1
-sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold.ini
-%(f)s/root/usr/local/bin/runhold serve >>%(f)s/log 2>&1 & echo $! >%(f)s/pid
+sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runnerlight/runnerlight.ini
+%(f)s/root/usr/local/bin/runnerlight serve >>%(f)s/log 2>&1 & echo $! >%(f)s/pid
 """ % {"f": self.folder, "p": port})
         os.chmod(service, 0o755)
         stop = threading.Event()
@@ -115,7 +115,7 @@ sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold
                 for bucket in buckets:
                     if subprocess.run(["aws", "s3", "cp", "--only-show-errors", "s3://%s/setup/manager.py" % bucket, script], env=self.env, capture_output=True).returncode == 0:
                         done = subprocess.run([sys.executable, script], capture_output=True, text=True, env=dict(
-                            self.env, RUNHOLD_BUCKET=bucket, RUNHOLD_ROOT=root, RUNHOLD_SERVICE=service, AWS_REGION="eu-west-1", RUNHOLD_TRIES="8"))
+                            self.env, RUNNERLIGHT_BUCKET=bucket, RUNNERLIGHT_ROOT=root, RUNNERLIGHT_SERVICE=service, AWS_REGION="eu-west-1", RUNNERLIGHT_TRIES="8"))
                         self.manager_said = done.stdout + done.stderr
 
         thread = threading.Thread(target=work)
@@ -146,9 +146,9 @@ sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold
         root = self.be_the_manager()
         first = ("up", "--yes", "--gitlab", self.fake.url, "--groups", "platform", "--runner-token-file", self.runner_token,
                  "--read-token-file", self.read_token, "--max", "8", "--idle", "2", "--spot", "--wait", "2")
-        made = self.runhold(*first)
+        made = self.runnerlight(*first)
         self.assertEqual(made.returncode, 0, made.stdout + made.stderr + getattr(self, "manager_said", ""))
-        self.assertIn("Ready: Runhold %s is running" % __version__, made.stdout)
+        self.assertIn("Ready: Runnerlight %s is running" % __version__, made.stdout)
         self.assertTrue(self.said()["ok"])
         for secret in ("glrt-new", TOKEN):
             self.assertNotIn(secret, made.stdout)
@@ -156,58 +156,58 @@ sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold
 
         # What stands in the account.
         group = self.aws("autoscaling", "describe-auto-scaling-groups")["AutoScalingGroups"][0]
-        self.assertEqual((group["AutoScalingGroupName"], group["MinSize"], group["DesiredCapacity"], group["MaxSize"]), ("runhold-jobs", 0, 0, 8))
+        self.assertEqual((group["AutoScalingGroupName"], group["MinSize"], group["DesiredCapacity"], group["MaxSize"]), ("runnerlight-jobs", 0, 0, 8))
         self.assertTrue(group["NewInstancesProtectedFromScaleIn"])
         self.assertEqual([p["ProcessName"] for p in group["SuspendedProcesses"]], ["AZRebalance"])
-        for one in self.aws("ec2", "describe-security-groups", "--filters", "Name=tag-key,Values=runhold")["SecurityGroups"]:
+        for one in self.aws("ec2", "describe-security-groups", "--filters", "Name=tag-key,Values=runnerlight")["SecurityGroups"]:
             for rule in one["IpPermissions"]:
                 self.assertEqual((rule["FromPort"], rule.get("IpRanges"), len(rule["UserIdGroupPairs"])), (22, [], 1))
-        kept = self.aws("ssm", "get-parameter", "--name", "/runhold/runhold/runner-token")["Parameter"]
+        kept = self.aws("ssm", "get-parameter", "--name", "/runnerlight/runnerlight/runner-token")["Parameter"]
         self.assertEqual(kept["Type"], "SecureString")
 
         # What stands on the manager.
         runner = tomllib.loads(self.read(root + "/etc/gitlab-runner/config.toml"))["runners"][0]
         self.assertEqual((runner["token"], runner["executor"], runner["url"]), ("glrt-new", "docker-autoscaler", self.fake.url))
-        self.assertEqual(runner["autoscaler"]["plugin_config"]["name"], "runhold-jobs")
+        self.assertEqual(runner["autoscaler"]["plugin_config"]["name"], "runnerlight-jobs")
         self.assertEqual(runner["autoscaler"]["policy"][1]["idle_count"], 2)
         self.assertEqual(runner["cache"]["s3"]["AuthenticationType"], "iam")
         self.assertEqual(os.stat(root + "/etc/gitlab-runner/config.toml").st_mode & 0o777, 0o600)
         self.assertIn("v19.7.0 fleeting install --config", self.read(self.calls))
-        self.assertNotIn(password, self.read(root + "/etc/runhold/password"))
-        self.assertIn("restart --no-block runhold-runner", self.read(self.folder + "/service-calls"))
+        self.assertNotIn(password, self.read(root + "/etc/runnerlight/password"))
+        self.assertIn("restart --no-block runnerlight-runner", self.read(self.folder + "/service-calls"))
 
         # The same again changes nothing; a new size reaches the group and the runner.
         os.remove(self.folder + "/service-calls")
-        again = self.runhold("up", "--yes", "--wait", "1")
+        again = self.runnerlight("up", "--yes", "--wait", "1")
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         time.sleep(2)
         self.assertFalse(os.path.exists(self.folder + "/service-calls"))
-        manager = self.aws("ec2", "describe-instances", "--filters", "Name=tag:Name,Values=runhold-manager", "Name=instance-state-name,Values=running")["Reservations"][0]["Instances"][0]["InstanceId"]
-        more = self.runhold("up", "--yes", "--max", "12", "--runner-version", "19.6.0", "--wait", "2")
+        manager = self.aws("ec2", "describe-instances", "--filters", "Name=tag:Name,Values=runnerlight-manager", "Name=instance-state-name,Values=running")["Reservations"][0]["Instances"][0]["InstanceId"]
+        more = self.runnerlight("up", "--yes", "--max", "12", "--runner-version", "19.6.0", "--wait", "2")
         self.assertEqual(more.returncode, 0, more.stdout + more.stderr)
         self.assertNotIn("password", more.stdout)
         self.assertEqual(self.aws("autoscaling", "describe-auto-scaling-groups")["AutoScalingGroups"][0]["MaxSize"], 12)
         config = tomllib.loads(self.read(root + "/etc/gitlab-runner/config.toml"))
         self.assertEqual((config["concurrent"], config["runners"][0]["autoscaler"]["max_instances"]), (12, 12))
-        self.assertIn("v19.6.0", self.read(root + "/opt/runhold/current/bin/gitlab-runner"))
-        self.assertIn("restart --no-block runhold-runner", self.read(self.folder + "/service-calls"))
-        same = self.aws("ec2", "describe-instances", "--filters", "Name=tag:Name,Values=runhold-manager", "Name=instance-state-name,Values=running")["Reservations"][0]["Instances"][0]["InstanceId"]
+        self.assertIn("v19.6.0", self.read(root + "/opt/runnerlight/current/bin/gitlab-runner"))
+        self.assertIn("restart --no-block runnerlight-runner", self.read(self.folder + "/service-calls"))
+        same = self.aws("ec2", "describe-instances", "--filters", "Name=tag:Name,Values=runnerlight-manager", "Name=instance-state-name,Values=running")["Reservations"][0]["Instances"][0]["InstanceId"]
         self.assertEqual(same, manager)
-        state = self.runhold("status")
+        state = self.runnerlight("status")
         self.assertEqual(state.returncode, 0, state.stdout + state.stderr)
         self.assertIn("Manager: ready", state.stdout)
 
         # Machines at work, protected as the runner's are.
-        self.aws("autoscaling", "set-desired-capacity", "--auto-scaling-group-name", "runhold-jobs", "--desired-capacity", "3")
+        self.aws("autoscaling", "set-desired-capacity", "--auto-scaling-group-name", "runnerlight-jobs", "--desired-capacity", "3")
         busy = self.aws("autoscaling", "describe-auto-scaling-groups")["AutoScalingGroups"][0]["Instances"]
         self.assertEqual([i["ProtectedFromScaleIn"] for i in busy], [True] * 3)
 
         # And away, with nothing left that costs money or holds a secret.
-        gone = self.runhold("down", "--yes")
+        gone = self.runnerlight("down", "--yes")
         self.assertEqual(gone.returncode, 0, gone.stdout + gone.stderr)
         self.assertEqual(self.aws("autoscaling", "describe-auto-scaling-groups")["AutoScalingGroups"], [])
         self.assertEqual(self.aws("s3api", "list-buckets")["Buckets"], [])
-        self.assertEqual([p for p in self.aws("ssm", "describe-parameters")["Parameters"] if p["Name"].startswith("/runhold")], [])
+        self.assertEqual([p for p in self.aws("ssm", "describe-parameters")["Parameters"] if p["Name"].startswith("/runnerlight")], [])
         left = [i["State"]["Name"] for r in self.aws("ec2", "describe-instances")["Reservations"] for i in r["Instances"]]
         self.assertEqual(set(left) - {"terminated"}, set())
 
@@ -215,7 +215,7 @@ sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold
         root = self.be_the_manager()
         subnet = self.aws("ec2", "describe-subnets")["Subnets"][0]["SubnetId"]
         old = self.write("config.toml", OLD.replace("subnet-1", subnet).replace("https://gitlab.example.internal", self.fake.url))
-        made = self.runhold("up", "--yes", "--from", old, "--groups", "platform", "--runner-token-file", self.runner_token, "--read-token-file", self.read_token, "--wait", "2")
+        made = self.runnerlight("up", "--yes", "--from", old, "--groups", "platform", "--runner-token-file", self.runner_token, "--read-token-file", self.read_token, "--wait", "2")
         self.assertEqual(made.returncode, 0, made.stdout + made.stderr + getattr(self, "manager_said", ""))
         self.assertIn("up to 30 job machines (m5.xlarge, spot)", made.stdout)
         for secret in ("OLDTOKEN", "CACHESECRET", "AWSSECRET", "SECRETDATA"):
@@ -240,7 +240,7 @@ sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold
         person.type("glrt-new")
         self.assertIn("up to 10 job machines (m7i.large)", person.until("[y/N]"))
         person.type("y")
-        person.until("Ready: Runhold", 120)
+        person.until("Ready: Runnerlight", 120)
 
     def test_mistakes_are_said_before_anything_is_made(self):
         good = {"--gitlab": self.fake.url, "--groups": "platform", "--runner-token-file": self.runner_token, "--read-token-file": self.read_token}
@@ -249,14 +249,14 @@ sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold
                               ({"--gitlab": "gitlab"}, "must start with http"), ({"--type": "m99.huge"}, "no machine type"),
                               ({"--max": "0"}, "--max must be"), ({"--subnets": "subnet-none"}, "AWS refused"),
                               ({"--runner-version": "1.2.3"}, "no runner 1.2.3"), ({"--name": "Bad_Name"}, "--name")):
-            done = self.runhold("up", "--yes", *[w for pair in dict(good, **change).items() for w in pair])
+            done = self.runnerlight("up", "--yes", *[w for pair in dict(good, **change).items() for w in pair])
             self.assertEqual(done.returncode, 1, words)
             self.assertIn(words, done.stderr)
             self.assertNotIn("Traceback", done.stderr)
-        self.assertIn("add --yes", self.runhold("up", *[w for pair in good.items() for w in pair]).stderr)
+        self.assertIn("add --yes", self.runnerlight("up", *[w for pair in good.items() for w in pair]).stderr)
         self.assertEqual(self.aws("cloudformation", "describe-stacks")["Stacks"], [])
-        self.assertEqual([p for p in self.aws("ssm", "describe-parameters")["Parameters"] if p["Name"].startswith("/runhold")], [])
-        self.assertIn("no setup named", self.runhold("status").stderr)
+        self.assertEqual([p for p in self.aws("ssm", "describe-parameters")["Parameters"] if p["Name"].startswith("/runnerlight")], [])
+        self.assertIn("no setup named", self.runnerlight("status").stderr)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Runs on the manager machine in AWS, every two minutes: when the wanted setup in the bucket changed, applies it.
 
-It stands alone (only the standard library, Python 3.9) because it is what installs Runhold in the first place.
+It stands alone (only the standard library, Python 3.9) because it is what installs Runnerlight in the first place.
 """
 import fcntl
 import hashlib
@@ -14,9 +14,9 @@ import time
 import traceback
 import urllib.request
 
-ROOT = os.environ.get("RUNHOLD_ROOT", "")  # tests install into a folder
-WORK = ROOT + "/var/lib/runhold-aws"
-ETC = ROOT + "/etc/runhold"
+ROOT = os.environ.get("RUNNERLIGHT_ROOT", "")  # tests install into a folder
+WORK = ROOT + "/var/lib/runnerlight-aws"
+ETC = ROOT + "/etc/runnerlight"
 RUNNER_CONFIG = ROOT + "/etc/gitlab-runner/config.toml"
 AGAIN = 300
 
@@ -109,8 +109,8 @@ class Setup:
 
         with open(self.fetch("config.toml")) as handle:
             config = handle.read().replace(self.wanted["token_mark"], self.secret("runner-token"))
-        with open(self.fetch("runhold.ini")) as handle:
-            put(ETC + "/runhold.ini", handle.read().replace("= /etc/runhold/", "= %s/" % ETC).replace("= /var/lib/runhold", "= %s/var/lib/runhold" % ROOT), 0o640)
+        with open(self.fetch("runnerlight.ini")) as handle:
+            put(ETC + "/runnerlight.ini", handle.read().replace("= /etc/runnerlight/", "= %s/" % ETC).replace("= /var/lib/runnerlight", "= %s/var/lib/runnerlight" % ROOT), 0o640)
         put(ETC + "/gitlab-token", self.secret("read-token") + "\n", 0o640)
         put(ETC + "/password", self.secret("password") + "\n", 0o640)
         for name, mode in (("gitlab-ca.pem", 0o644), ("licence", 0o644)):
@@ -119,15 +119,15 @@ class Setup:
                     put(ETC + "/" + name, handle.read(), mode)
         first = not os.path.exists(RUNNER_CONFIG)
         changed = put(RUNNER_CONFIG, config)
-        plugins = ROOT + "/opt/runhold-aws/plugins"
-        put(ROOT + "/etc/systemd/system/runhold-runner.service.d/aws.conf",
+        plugins = ROOT + "/opt/runnerlight-aws/plugins"
+        put(ROOT + "/etc/systemd/system/runnerlight-runner.service.d/aws.conf",
             "[Service]\nEnvironment=HOME=/root AWS_REGION=%s FLEETING_PLUGIN_PATH=%s\n" % (os.environ["AWS_REGION"], plugins), 0o644)
         run(folder + "/bin/gitlab-runner", "fleeting", "install", "--config", RUNNER_CONFIG,
             env=dict(os.environ, FLEETING_PLUGIN_PATH=plugins))
         said = run(folder + "/install.sh")
         if changed and not first:
             # It finishes its running jobs first. The autoscaler's settings are read only at a start.
-            run(os.environ.get("RUNHOLD_SERVICE", "systemctl"), "restart", "--no-block", "runhold-runner")
+            run(os.environ.get("RUNNERLIGHT_SERVICE", "systemctl"), "restart", "--no-block", "runnerlight-runner")
         return said.strip().splitlines()[-1]
 
 
@@ -135,7 +135,7 @@ def main():
     os.makedirs(WORK, mode=0o700, exist_ok=True)
     lock = open(WORK + "/lock", "w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    setup = Setup(os.environ["RUNHOLD_BUCKET"])
+    setup = Setup(os.environ["RUNNERLIGHT_BUCKET"])
     with open(setup.fetch("wanted.json")) as handle:
         text = handle.read()
     setup.wanted = json.loads(text)

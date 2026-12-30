@@ -1,4 +1,4 @@
-# Starts a real GitLab and a real runner, gives them work, and checks what Runhold says about it.
+# Starts a real GitLab and a real runner, gives them work, and checks what Runnerlight says about it.
 name: Real GitLab
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: "17 3 * * 1"
   push:
-    paths: ["tests/real/gitlab.py", ".github/workflows/real-gitlab.yml", "runhold/gitlab.py", "runhold/watcher.py"]
+    paths: ["tests/real/gitlab.py", ".github/workflows/real-gitlab.yml", "runnerlight/gitlab.py", "runnerlight/watcher.py"]
 permissions:
   contents: read
 concurrency:
@@ -25,4 +25,4 @@ jobs:
         env:
           VERSION: ${{ inputs.version || '19.7.0' }}
       - if: failure()
-        run: docker logs --tail 60 runhold-runner; docker logs --tail 60 runhold-gitlab
+        run: docker logs --tail 60 runnerlight-runner; docker logs --tail 60 runnerlight-gitlab

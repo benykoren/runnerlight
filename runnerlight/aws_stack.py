@@ -1,6 +1,6 @@
-"""The CloudFormation template for `runhold aws up`: everything it makes in an account is in this file.
+"""The CloudFormation template for `runnerlight aws up`: everything it makes in an account is in this file.
 
-One small machine runs GitLab's runner and Runhold. It has no open port. Job machines come and go in one group;
+One small machine runs GitLab's runner and Runnerlight. It has no open port. Job machines come and go in one group;
 only the manager can connect to them, and they have no rights in the account.
 """
 import json
@@ -10,7 +10,7 @@ import json
 JOB_START = """#!/bin/bash
 set -eu
 mkdir -p /etc/systemd/system/docker.socket.d
-printf '[Socket]\\nSocketGroup=ec2-user\\n' >/etc/systemd/system/docker.socket.d/runhold.conf
+printf '[Socket]\\nSocketGroup=ec2-user\\n' >/etc/systemd/system/docker.socket.d/runnerlight.conf
 command -v docker >/dev/null || for try in 1 2 3 4 5; do dnf install -y docker && break; sleep 5; done
 systemctl enable --now docker
 chgrp ec2-user /var/run/docker.sock
@@ -20,23 +20,23 @@ JOB_READY = "for i in $(seq 150); do docker info >/dev/null 2>&1 && exit 0; slee
 # The manager asks its bucket for work every two minutes. Nothing connects to it from outside.
 MANAGER_START = """#!/bin/bash
 set -eu
-mkdir -p /opt/runhold-aws
-cat >/opt/runhold-aws/look <<'SH'
+mkdir -p /opt/runnerlight-aws
+cat >/opt/runnerlight-aws/look <<'SH'
 #!/bin/bash
 set -eu
-aws s3 cp --only-show-errors s3://${Bucket}/setup/manager.py /opt/runhold-aws/manager.py.new
-mv /opt/runhold-aws/manager.py.new /opt/runhold-aws/manager.py
-exec python3 /opt/runhold-aws/manager.py
+aws s3 cp --only-show-errors s3://${Bucket}/setup/manager.py /opt/runnerlight-aws/manager.py.new
+mv /opt/runnerlight-aws/manager.py.new /opt/runnerlight-aws/manager.py
+exec python3 /opt/runnerlight-aws/manager.py
 SH
-chmod 700 /opt/runhold-aws/look
-cat >/etc/systemd/system/runhold-aws.service <<'UNIT'
+chmod 700 /opt/runnerlight-aws/look
+cat >/etc/systemd/system/runnerlight-aws.service <<'UNIT'
 [Service]
 Type=oneshot
-Environment=HOME=/root AWS_REGION=${AWS::Region} AWS_DEFAULT_REGION=${AWS::Region} RUNHOLD_BUCKET=${Bucket} RUNHOLD_SETUP=${Setup}
-ExecStart=/opt/runhold-aws/look
+Environment=HOME=/root AWS_REGION=${AWS::Region} AWS_DEFAULT_REGION=${AWS::Region} RUNNERLIGHT_BUCKET=${Bucket} RUNNERLIGHT_SETUP=${Setup}
+ExecStart=/opt/runnerlight-aws/look
 TimeoutStartSec=1200
 UNIT
-cat >/etc/systemd/system/runhold-aws.timer <<'UNIT'
+cat >/etc/systemd/system/runnerlight-aws.timer <<'UNIT'
 [Timer]
 OnBootSec=5
 OnUnitInactiveSec=120
@@ -45,7 +45,7 @@ AccuracySec=5
 WantedBy=timers.target
 UNIT
 systemctl daemon-reload
-systemctl enable --now runhold-aws.timer
+systemctl enable --now runnerlight-aws.timer
 """
 
 
@@ -70,7 +70,7 @@ def allow(actions, resources, condition=None):
 
 def template():
     name = sub("${AWS::StackName}")
-    tags = [{"Key": "runhold", "Value": name}]
+    tags = [{"Key": "runnerlight", "Value": name}]
     machine = {"HttpTokens": "required", "HttpPutResponseHopLimit": 1}
     disk = lambda size: [{"DeviceName": "/dev/xvda", "Ebs": {
         "VolumeSize": size, "VolumeType": "gp3", "Encrypted": True, "DeleteOnTermination": True}}]
@@ -91,13 +91,13 @@ def template():
             "Tags": tags,
             "AssumeRolePolicyDocument": {"Version": "2012-10-17", "Statement": [{
                 "Effect": "Allow", "Action": "sts:AssumeRole", "Principal": {"Service": sub("ec2.${AWS::URLSuffix}")}}]},
-            "Policies": [{"PolicyName": "runhold", "PolicyDocument": {"Version": "2012-10-17", "Statement": [
+            "Policies": [{"PolicyName": "runnerlight", "PolicyDocument": {"Version": "2012-10-17", "Statement": [
                 allow(["s3:GetObject"], sub("${Bucket.Arn}/setup/*")),
                 allow(["s3:PutObject"], sub("${Bucket.Arn}/status/*")),
                 allow(["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], sub("${Bucket.Arn}/cache/*")),
                 allow(["s3:ListBucket"], att("Bucket", "Arn"), {"StringLike": {"s3:prefix": ["cache/*", "setup/*"]}}),
-                allow(["ssm:GetParameter"], sub("arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/runhold/${AWS::StackName}/*")),
-                # What Session Manager needs, for `runhold aws open`, without its wide standard policy.
+                allow(["ssm:GetParameter"], sub("arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/runnerlight/${AWS::StackName}/*")),
+                # What Session Manager needs, for `runnerlight aws open`, without its wide standard policy.
                 allow(["ssm:UpdateInstanceInformation", "ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel",
                        "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel"], "*"),
                 # What GitLab's AWS plugin asks for, limited to this group.
@@ -109,10 +109,10 @@ def template():
             ]}}]}},
         "ManagerProfile": {"Type": "AWS::IAM::InstanceProfile", "Properties": {"Roles": [ref("ManagerRole")]}},
         "ManagerNetwork": {"Type": "AWS::EC2::SecurityGroup", "Properties": {
-            "GroupDescription": "Runhold manager: nothing may connect to it", "VpcId": ref("Vpc"),
+            "GroupDescription": "Runnerlight manager: nothing may connect to it", "VpcId": ref("Vpc"),
             "SecurityGroupEgress": everywhere, "Tags": tags}},
         "JobNetwork": {"Type": "AWS::EC2::SecurityGroup", "Properties": {
-            "GroupDescription": "Runhold job machines: only the manager may connect", "VpcId": ref("Vpc"),
+            "GroupDescription": "Runnerlight job machines: only the manager may connect", "VpcId": ref("Vpc"),
             "SecurityGroupIngress": [{"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "Description": "The runner manager",
                                       "SourceSecurityGroupId": att("ManagerNetwork", "GroupId")}],
             "SecurityGroupEgress": everywhere, "Tags": tags}},
@@ -129,7 +129,7 @@ def template():
                                           "OnDemandPercentageAboveBaseCapacity": {"Fn::If": ["Spot", 0, 100]},
                                           "SpotAllocationStrategy": "price-capacity-optimized"}},
             "Tags": [{"Key": "Name", "Value": sub("${AWS::StackName}-job"), "PropagateAtLaunch": True},
-                     {"Key": "runhold", "Value": name, "PropagateAtLaunch": True}]}},
+                     {"Key": "runnerlight", "Value": name, "PropagateAtLaunch": True}]}},
         "Manager": {"Type": "AWS::EC2::Instance", "Properties": {
             "ImageId": ref("ManagerImage"), "InstanceType": ref("ManagerType"), "IamInstanceProfile": ref("ManagerProfile"),
             "SubnetId": {"Fn::Select": [0, ref("Subnets")]}, "SecurityGroupIds": [att("ManagerNetwork", "GroupId")],
@@ -138,7 +138,7 @@ def template():
             "Tags": [{"Key": "Name", "Value": sub("${AWS::StackName}-manager")}] + tags}},
     }
     return json.dumps({
-        "AWSTemplateFormatVersion": "2010-09-09", "Description": "Runhold: CI runners for GitLab",
+        "AWSTemplateFormatVersion": "2010-09-09", "Description": "Runnerlight: CI runners for GitLab",
         "Parameters": {
             "Vpc": text(Type="AWS::EC2::VPC::Id"), "Subnets": text(Type="List<AWS::EC2::Subnet::Id>"),
             "ManagerImage": text(Type="AWS::EC2::Image::Id"), "ManagerType": text(Default="t3.small"),

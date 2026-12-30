@@ -16,7 +16,7 @@ from . import __version__, numbers, report
 from .sites import summary
 from .sso import Refused, SingleSignOn
 
-log = logging.getLogger("runhold")
+log = logging.getLogger("runnerlight")
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
          "/app.css": ("app.css", "text/css; charset=utf-8"), "/login": ("login.html", "text/html; charset=utf-8")}
@@ -65,7 +65,7 @@ class Gate:
                 with open(self._file, encoding="ascii") as handle:
                     right = password_matches(password, handle.read())
             except (OSError, UnicodeDecodeError, TypeError):
-                return None, "No password is set yet. Run: runhold set-password"
+                return None, "No password is set yet. Run: runnerlight set-password"
         if not right:
             return None, "That password is not right."
         with self._lock:
@@ -114,7 +114,7 @@ def make_server(config, store, watcher, no_password=False):
         return bool(sso) and watcher.state()["licence"]["paid"]
 
     class Handler(BaseHTTPRequestHandler):
-        server_version, sys_version = "runhold", ""
+        server_version, sys_version = "runnerlight", ""
         timeout = 30
 
         def log_message(self, form, *args):
@@ -143,14 +143,14 @@ def make_server(config, store, watcher, no_password=False):
         def _json(self, code, value):
             self._answer(code, json.dumps(value).encode())
 
-        def _token(self, name="runhold"):
+        def _token(self, name="runnerlight"):
             try:
                 jar = cookies.SimpleCookie(self.headers.get("Cookie", ""))
             except cookies.CookieError:
                 return ""
             return jar[name].value if name in jar else ""
 
-        def _cookie(self, value, age, name="runhold"):
+        def _cookie(self, value, age, name="runnerlight"):
             # Lax, so that the way back from the sign-in provider brings it. Nothing here changes on a GET.
             return ("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d%s" % (
                 name, value, age, "; Secure" if secure else ""))
@@ -201,12 +201,12 @@ def make_server(config, store, watcher, no_password=False):
             try:
                 if path == "/sso/start":
                     where, browser = sso.start()
-                    return self._go(where, [self._cookie(browser, 600, "runhold_sso")])
+                    return self._go(where, [self._cookie(browser, 600, "runnerlight_sso")])
                 if path == "/sso/back":
                     given = parse_qs(self.path.partition("?")[2])
-                    name = sso.finish(given.get("state", [""])[0], given.get("code", [""])[0], self._token("runhold_sso"))
+                    name = sso.finish(given.get("state", [""])[0], given.get("code", [""])[0], self._token("runnerlight_sso"))
                     log.info("signed in: %r", name)
-                    return self._go("/", [self._cookie(gate.let_in(), SESSION), self._cookie("", 0, "runhold_sso")])
+                    return self._go("/", [self._cookie(gate.let_in(), SESSION), self._cookie("", 0, "runnerlight_sso")])
             except Refused as error:
                 log.warning("sign-in refused: %s", error)
                 return self._go("/login?" + urlencode({"no": str(error)}))

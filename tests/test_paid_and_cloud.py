@@ -16,15 +16,15 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
-from test_runhold import Case  # noqa: E402
-from runhold import ed25519, fleet, licence, migrate, report  # noqa: E402
-from runhold.config import ConfigError  # noqa: E402
-from runhold.gitlab import GitLabError  # noqa: E402
-from runhold.kube import explain  # noqa: E402
-from runhold.sites import ask  # noqa: E402
-from runhold.store import Store  # noqa: E402
-from runhold.watcher import Watcher  # noqa: E402
-from runhold.web import make_server  # noqa: E402
+from test_runnerlight import Case  # noqa: E402
+from runnerlight import ed25519, fleet, licence, migrate, report  # noqa: E402
+from runnerlight.config import ConfigError  # noqa: E402
+from runnerlight.gitlab import GitLabError  # noqa: E402
+from runnerlight.kube import explain  # noqa: E402
+from runnerlight.sites import ask  # noqa: E402
+from runnerlight.store import Store  # noqa: E402
+from runnerlight.watcher import Watcher  # noqa: E402
+from runnerlight.web import make_server  # noqa: E402
 
 SECRET = bytes(range(32))
 
@@ -310,7 +310,7 @@ class SignOn(More):
                 proof = base64.urlsafe_b64encode(hashlib.sha256(form["code_verifier"].encode()).digest()).rstrip(b"=").decode()
                 if form["code"] != "good" or proof != self.challenge:
                     return 400, {}
-                claims = dict({"iss": self.idp.url, "aud": "runhold", "sub": "42", "nonce": self.nonce, "exp": time.time() + 60}, **self.claims)
+                claims = dict({"iss": self.idp.url, "aud": "runnerlight", "sub": "42", "nonce": self.nonce, "exp": time.time() + 60}, **self.claims)
                 part = lambda v: base64.urlsafe_b64encode(json.dumps(v).encode()).rstrip(b"=").decode()
                 return 200, {"access_token": "at", "id_token": "%s.%s.sig" % (part({}), part(claims))}
             if path == "/me" and headers["Authorization"] == "Bearer at":
@@ -319,7 +319,7 @@ class SignOn(More):
 
         self.idp = self.answering(answer)
         self.write("client-secret", "s3cret:/?")
-        config = self.settings("groups = platform\n[sso]\nissuer = %s\nclient_id = runhold\nclient_secret_file = %s/client-secret\n"
+        config = self.settings("groups = platform\n[sso]\nissuer = %s\nclient_id = runnerlight\nclient_secret_file = %s/client-secret\n"
                                "public_url = http://localhost:8080\nallowed_groups = platform\nallowed_emails = Boss@x.internal" % (
                                    self.idp.url, self.folder))
         watcher = Watcher(config, self.store)
@@ -338,7 +338,7 @@ class SignOn(More):
     def refused(self, words, **more):
         answer = self.back(*self.begin(), **more)
         self.assertIn(words, unquote(answer.getheader("Location")).replace("+", " "))
-        self.assertNotIn("runhold=", answer.getheader("Set-Cookie") or "")
+        self.assertNotIn("runnerlight=", answer.getheader("Set-Cookie") or "")
 
     def test_a_member_gets_in(self):
         query, cookie = self.begin()
@@ -347,16 +347,16 @@ class SignOn(More):
         self.assertEqual(answer.getheader("Location"), "/")
         session = [v for k, v in answer.getheaders() if k == "Set-Cookie"][0].split(";")[0]
         self.assertEqual(visit(self.url + "/api/overview", {"Cookie": session}).status, 200)
-        self.assertEqual(base64.b64decode(self.forms[0][1].split()[1]).decode(), "runhold:s3cret%3A%2F%3F")
+        self.assertEqual(base64.b64decode(self.forms[0][1].split()[1]).decode(), "runnerlight:s3cret%3A%2F%3F")
         # The same way back works once.
         self.assertIn("too old", unquote(self.back(query, cookie).getheader("Location")).replace("+", " "))
 
     def test_who_does_not_get_in(self):
         query, _ = self.begin()
-        self.assertIn("another browser", unquote(self.back(query, "runhold_sso=other").getheader("Location")).replace("+", " "))
+        self.assertIn("another browser", unquote(self.back(query, "runnerlight_sso=other").getheader("Location")).replace("+", " "))
         self.refused("provider answered 400", code="bad")
         for claims, words in (({"nonce": "other"}, "not for this sign-in"), ({"aud": "app2"}, "another application"),
-                              ({"aud": ["runhold", "app2"], "azp": "app2"}, "another application"), ({"exp": 1}, "expired"),
+                              ({"aud": ["runnerlight", "app2"], "azp": "app2"}, "another application"), ({"exp": 1}, "expired"),
                               ({"exp": None}, "expired"), ({"iss": "https://evil"}, "another provider"), ({"sub": "43"}, "two different people")):
             self.claims = claims
             self.refused(words)

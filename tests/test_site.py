@@ -1,4 +1,4 @@
-"""The converter in the browser says exactly what `runhold migrate` says. Needs node and Python 3.11."""
+"""The converter in the browser says exactly what `runnerlight migrate` says. Needs node and Python 3.11."""
 import json
 import os
 import random
@@ -10,7 +10,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
 sys.path[:0] = [HERE, TOP]
-from runhold import fleet, migrate  # noqa: E402
+from runnerlight import fleet, migrate  # noqa: E402
 from test_paid_and_cloud import OLD  # noqa: E402
 
 RUN = """

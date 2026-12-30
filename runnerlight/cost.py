@@ -1,7 +1,7 @@
 """What the runners cost, per project and for places with no job on them.
 
-You give one price. Runhold brings the hours: of each job from GitLab, and of the runners from their own metrics,
-which also count jobs of projects that Runhold does not watch.
+You give one price. Runnerlight brings the hours: of each job from GitLab, and of the runners from their own metrics,
+which also count jobs of projects that Runnerlight does not watch.
 """
 DAYS = 7
 MONTH = 365.25 / 12 * 86400  # seconds
@@ -57,7 +57,7 @@ def figures(config, store, room, now, advice=None):
             out["note"] = ("The projects add up to more than these runners did, so some jobs ran elsewhere. "
                            "Name the runners that count under [cost] runners.")
         elif known < 0.85 * jobs:
-            out["note"] = "%s went to jobs of projects that Runhold does not watch." % money(sign, jobs - known)
+            out["note"] = "%s went to jobs of projects that Runnerlight does not watch." % money(sign, jobs - known)
     better = (advice or {}).get("better")
     if config.cost_month and better and advice["size"] and better != advice["size"]:
         change = config.cost_month * (better / advice["size"] - 1)

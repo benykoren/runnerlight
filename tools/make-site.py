@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the public pages into dist/site: the product page, the converter and the demo.
 
-  tools/make-site.py --repo https://github.com/you/runhold --email you@example.com
+  tools/make-site.py --repo https://github.com/you/runnerlight --email you@example.com
 
 Each page is one file that needs nothing else, and says itself which scripts may run and that nothing may connect.
 """
@@ -47,7 +47,7 @@ def page(html, styles=(), scripts=()):
 def demo_page(repo):
     import time
     time.tzset()
-    from runhold import demo, report, web
+    from runnerlight import demo, report, web
     settings = demo.config(0)
     try:
         watcher = demo.watcher(settings, NOW)
@@ -57,7 +57,7 @@ def demo_page(repo):
         watcher.store.close()
     finally:
         shutil.rmtree(settings.data_dir)
-    html = read("runhold", "static", "index.html")
+    html = read("runnerlight", "static", "index.html")
 
     def change(old, new):
         nonlocal html
@@ -66,10 +66,10 @@ def demo_page(repo):
 
     change('<link rel="stylesheet" href="/app.css">', "<!--STYLE-->")
     change('<script src="/app.js" defer></script>\n', "")
-    change("<title>Runhold</title>", "<title>Runhold demo: GitLab CI runners you can see into</title>\n"
-           '<meta name="description" content="The Runhold dashboard with made-up jobs: why jobs wait, how many runners you need, and what empty ones cost.">')
+    change("<title>Runnerlight</title>", "<title>Runnerlight demo: GitLab CI runners you can see into</title>\n"
+           '<meta name="description" content="The Runnerlight dashboard with made-up jobs: why jobs wait, how many runners you need, and what empty ones cost.">')
     change('<body>\n', '<body>\n<p class="made-up"><span>A demo with made-up jobs. Yours would show your own GitLab.</span> '
-           '<a href="index.html">What is Runhold?</a> <a href="convert.html">Leaving Docker Machine?</a> <a href="%s">GitHub</a></p>\n' % repo)
+           '<a href="index.html">What is Runnerlight?</a> <a href="convert.html">Leaving Docker Machine?</a> <a href="%s">GitHub</a></p>\n' % repo)
     change('<a href="/report.txt">Weekly report</a>', '<a href="#report">Weekly report</a>')
     html = re.sub(r'  <form method="post" action="/logout">.*?</form>\n', "", html)
     change("</main>", '  <section id="report"><h2>The weekly report, as it goes to your chat or mail</h2><pre>CI runners, one week\n%s</pre></section>\n</main>' % (
@@ -80,7 +80,7 @@ def demo_page(repo):
              ".made-up span{margin-right:auto}#report pre{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px;"
              "overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:0}")
     data = "const DEMO = %s;" % json.dumps(seen, separators=(",", ":")).replace("<", "\\u003c")
-    return page(html, [read("runhold", "static", "app.css") + style], [data, read("site", "src", "demo.js"), read("runhold", "static", "app.js")])
+    return page(html, [read("runnerlight", "static", "app.css") + style], [data, read("site", "src", "demo.js"), read("runnerlight", "static", "app.js")])
 
 
 def build(repo, email, out):

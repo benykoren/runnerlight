@@ -1,4 +1,4 @@
-"""What people who run Runhold rely on: numbers for Prometheus, a password from a plain file, and https in front."""
+"""What people who run Runnerlight rely on: numbers for Prometheus, a password from a plain file, and https in front."""
 import os
 import re
 import sys
@@ -11,9 +11,9 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 from test_paid_and_cloud import More  # noqa: E402
-from runhold.config import Config, ConfigError  # noqa: E402
-from runhold.watcher import Watcher  # noqa: E402
-from runhold.web import make_server  # noqa: E402
+from runnerlight.config import Config, ConfigError  # noqa: E402
+from runnerlight.watcher import Watcher  # noqa: E402
+from runnerlight.web import make_server  # noqa: E402
 
 
 class Operations(More):
@@ -46,10 +46,10 @@ class Operations(More):
         self.assertEqual(self.get(self.start("") + "/metrics")[0], 401)
         code, text, headers = self.get(self.start("metrics = yes") + "/metrics")
         self.assertEqual((code, headers["Content-Type"]), (200, "text/plain; version=0.0.4; charset=utf-8"))
-        self.assertIn("\nrunhold_up 1\n", text)
-        self.assertRegex(text, r'runhold_runner_places\{runner="http[^"]+/metrics"\} 4\n')
+        self.assertIn("\nrunnerlight_up 1\n", text)
+        self.assertRegex(text, r'runnerlight_runner_places\{runner="http[^"]+/metrics"\} 4\n')
         for line in text.splitlines():
-            self.assertRegex(line, r'^(# (HELP|TYPE) runhold_\w+ .+|runhold_\w+(\{\w+="[^"]*"\})? -?[0-9.]+)$')
+            self.assertRegex(line, r'^(# (HELP|TYPE) runnerlight_\w+ .+|runnerlight_\w+(\{\w+="[^"]*"\})? -?[0-9.]+)$')
         self.assertNotRegex(text, re.compile("platform|billing"))
 
     def test_a_password_in_plain_text(self):
@@ -65,7 +65,7 @@ class Operations(More):
         with open(os.path.join(self.folder, "secret"), "w") as out:
             out.write("s")
         url = self.start("password_text_file = %s/plain\n[sso]\nissuer = https://id.example.com\nclient_id = a\nclient_secret_file = %s/secret\n"
-                         "public_url = https://runhold.example.com\nallowed_groups = ops" % (self.folder, self.folder))
+                         "public_url = https://runnerlight.example.com\nallowed_groups = ops" % (self.folder, self.folder))
         code, _, headers = self.get(url + "/login", b"password=a+plain+password")
         self.assertEqual(code, 200)
         self.assertIn("; Secure", headers["Set-Cookie"])

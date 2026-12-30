@@ -1,4 +1,4 @@
-"""Stands in for GitLab, a runner's metrics and a chat webhook. Speaks the parts of their protocols Runhold uses."""
+"""Stands in for GitLab, a runner's metrics and a chat webhook. Speaks the parts of their protocols Runnerlight uses."""
 import datetime
 import json
 import threading

@@ -1,11 +1,11 @@
-# Runhold's settings. After a change: systemctl restart runhold
-# Check them first with: runhold check
+# Runnerlight's settings. After a change: systemctl restart runnerlight
+# Check them first with: runnerlight check
 
 [gitlab]
 # The address your runners use too.
 url = https://gitlab.example.internal
 # A file with one line: an access token with the read_api scope, and nothing more.
-token_file = /etc/runhold/gitlab-token
+token_file = /etc/runnerlight/gitlab-token
 # What to watch, separated by commas. A group brings its subgroups.
 groups =
 projects =
@@ -32,13 +32,13 @@ runners =
 [web]
 # 127.0.0.1 is reachable from this machine only. To open it to the network, set a certificate too.
 listen = 127.0.0.1:8080
-password_file = /etc/runhold/password
+password_file = /etc/runnerlight/password
 tls_cert =
 tls_key =
 # Numbers for Prometheus at /metrics, readable without a password: counts only, no names of jobs or projects.
 metrics = no
 
-# To let another Runhold read this one's numbers: a file with a key from "runhold site-key".
+# To let another Runnerlight read this one's numbers: a file with a key from "runnerlight site-key".
 site_key_file =
 
 [kubernetes]
@@ -60,12 +60,12 @@ mail_from =
 mail_to =
 
 [report]
-# The week in numbers, to the same webhook and mail. Empty: off. "runhold report" shows it any time.
+# The week in numbers, to the same webhook and mail. Empty: off. "runnerlight report" shows it any time.
 day =
 hour = 8
 
 [storage]
-data_dir = /var/lib/runhold
+data_dir = /var/lib/runnerlight
 keep_days = 30
 
 # ---- With a licence ----
@@ -86,5 +86,5 @@ allowed_emails =
 
 # One part for each other site, with the name after the colon:
 # [site:haifa]
-# url = https://runhold.haifa.example.internal
-# key_file = /etc/runhold/haifa-key
+# url = https://runnerlight.haifa.example.internal
+# key_file = /etc/runnerlight/haifa-key

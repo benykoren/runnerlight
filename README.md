@@ -1,4 +1,4 @@
-# Runhold
+# Runnerlight
 
 See into your GitLab™ CI runners: on your own servers, in Kubernetes, in the cloud, or in a network that nothing outside can reach.
 
@@ -21,10 +21,10 @@ python3 main.py try     # your own GitLab: asks for its address and a read-only 
 
 ## Why
 
-- **Nothing has to reach in.** Runhold asks GitLab for news. No webhook, no open port, no cloud account.
+- **Nothing has to reach in.** Runnerlight asks GitLab for news. No webhook, no open port, no cloud account.
 - **Nothing goes out.** No telemetry, no licence server. History stays in one SQLite file on the machine.
 - **Nothing to fetch.** The dashboard is plain Python with no packages to install.
-- **Nothing depends on it.** If Runhold stops, your jobs keep running.
+- **Nothing depends on it.** If Runnerlight stops, your jobs keep running.
 - **It says what to do.** "With room for 8 jobs at once instead of 6, 95% of the jobs would wait up to 2 min instead of 9." It plays your last two weeks again with other sizes. If today's size does not come out like what really happened, it says so and gives no advice.
 
 - **It says what it costs.** Give it your monthly bill, or the price of a machine, and it shows the cost of each project and of runners with no job on them.
@@ -55,7 +55,7 @@ python3 main.py aws up --max 40 --spot                             # change it l
 python3 main.py aws down                                           # remove everything
 ```
 
-You need Amazon's `aws` program, signed in. It shows what it will make and asks before it does. It makes one small machine with GitLab's runner and Runhold, and a group of job machines that grows and shrinks with the work, through GitLab's own autoscaler. No image to prepare, no open port, and the cache is included. Job machines have no rights in your account. AWS charges you for what runs.
+You need Amazon's `aws` program, signed in. It shows what it will make and asks before it does. It makes one small machine with GitLab's runner and Runnerlight, and a group of job machines that grows and shrinks with the work, through GitLab's own autoscaler. No image to prepare, no open port, and the cache is included. Job machines have no rights in your account. AWS charges you for what runs.
 
 This has run from start to end against a simulation of AWS, not yet in a real account. Try it in a test account first.
 
@@ -65,25 +65,25 @@ This has run from start to end against a simulation of AWS, not yet in a real ac
 tools/make-bundle.sh --runner v19.7.0 --image alpine:3.22
 ```
 
-This writes `dist/runhold-0.4.0-linux-amd64.tar.gz` and its checksum. The runner is checked against the checksum GitLab publishes. Leave out `--runner` if you already have runners and want only the dashboard. Images need docker on that machine.
+This writes `dist/runnerlight-0.4.0-linux-amd64.tar.gz` and its checksum. The runner is checked against the checksum GitLab publishes. Leave out `--runner` if you already have runners and want only the dashboard. Images need docker on that machine.
 
 ## Install (inside the closed network)
 
 You need Linux with systemd and Python 3.9 or newer, plus docker if your jobs run in containers.
 
 ```sh
-tar -xzf runhold-0.4.0-linux-amd64.tar.gz
-cd runhold-0.4.0-linux-amd64
+tar -xzf runnerlight-0.4.0-linux-amd64.tar.gz
+cd runnerlight-0.4.0-linux-amd64
 sudo ./install.sh
 ```
 
 The installer checks every file, then asks five questions: GitLab's address, a token that can only read (it shows the page that makes one), what to watch, an address for alerts, and that is it. It finds a runner on the same machine by itself, makes a password and starts.
 
-Ask again any time with `sudo runhold setup`. Every setting is in `/etc/runhold/runhold.ini`, with an explanation beside it.
+Ask again any time with `sudo runnerlight setup`. Every setting is in `/etc/runnerlight/runnerlight.ini`, with an explanation beside it.
 
-`runhold check` tries every setting and says in plain words what is wrong.
+`runnerlight check` tries every setting and says in plain words what is wrong.
 
-To add a runner: `sudo gitlab-runner register`, then `sudo systemctl start runhold-runner`. If the machine already has a `gitlab-runner`, Runhold leaves it alone. Set `listen_address = "127.0.0.1:9252"` in its `config.toml` so that the dashboard can see it.
+To add a runner: `sudo gitlab-runner register`, then `sudo systemctl start runnerlight-runner`. If the machine already has a `gitlab-runner`, Runnerlight leaves it alone. Set `listen_address = "127.0.0.1:9252"` in its `config.toml` so that the dashboard can see it.
 
 The dashboard listens on `127.0.0.1:8080`, reachable from that machine only. To open it to the network, set `listen`, `tls_cert` and `tls_key`.
 
@@ -92,30 +92,30 @@ The dashboard listens on `127.0.0.1:8080`, reachable from that machine only. To 
 Carry in a newer bundle and run its `install.sh`. If the new version does not answer, the old one returns by itself. To go back later:
 
 ```sh
-sudo /opt/runhold/current/install.sh rollback
+sudo /opt/runnerlight/current/install.sh rollback
 ```
 
 A new runner version starts once the running jobs have finished. If it does not start, run the rollback: only the dashboard is checked automatically.
 
 ## Alerts
 
-Runhold tells you once when something starts and once when it is solved:
+Runnerlight tells you once when something starts and once when it is solved:
 
 - a job has waited too long, with the likeliest reason
 - a job runs far too long
 - a job failed because of the runner, not its script
 - a runner or GitLab stops answering
 
-They go to a webhook that takes `{"text": "..."}` (Mattermost, Slack, your own) or to a mail server. Try them with `sudo runhold test-alert`.
+They go to a webhook that takes `{"text": "..."}` (Mattermost, Slack, your own) or to a mail server. Try them with `sudo runnerlight test-alert`.
 
-The week in numbers goes out by the same ways if you set `[report] day`. `sudo runhold report` prints it any time.
+The week in numbers goes out by the same ways if you set `[report] day`. `sudo runnerlight report` prints it any time.
 
 ## Kubernetes
 
 ```sh
-docker build -f kubernetes/Dockerfile -t registry.example.com/runhold:0.4.0 . && docker push registry.example.com/runhold:0.4.0
-helm install runhold kubernetes/chart --namespace runhold --create-namespace \
-  --set image.repository=registry.example.com/runhold \
+docker build -f kubernetes/Dockerfile -t registry.example.com/runnerlight:0.4.0 . && docker push registry.example.com/runnerlight:0.4.0
+helm install runnerlight kubernetes/chart --namespace runnerlight --create-namespace \
+  --set image.repository=registry.example.com/runnerlight \
   --set gitlab.url=https://gitlab.example.com --set gitlab.groups=my-group --set-file gitlab.token=./token \
   --set 'runner.jobNamespaces={gitlab-runner}'
 ```
@@ -124,15 +124,15 @@ It makes a password and prints how to read it. Everything else is in [values.yam
 
 If your runner makes job pods in Kubernetes, name their namespaces (`runner.jobNamespaces` in the chart, `[kubernetes] namespaces` in the settings). The dashboard then says why a job is stuck ("No node takes it: 3 Insufficient memory", "The image cannot be pulled") and which job ran out of memory. A pod that is gone between two looks can be missed.
 
-Runhold can run outside the cluster or in it. It may list pods in the namespaces you name and nothing else.
+Runnerlight can run outside the cluster or in it. It may list pods in the namespaces you name and nothing else.
 
 ## Costs
 
-Under `[cost]` set one of two prices: `month`, what machines that are always on cost together, or `machine_hour`, the price of one machine that an autoscaler starts and stops. The empty share is measured on the runners themselves, so it also counts jobs of projects that Runhold does not watch. If your projects use other runners too, name the ones this price is for under `runners`.
+Under `[cost]` set one of two prices: `month`, what machines that are always on cost together, or `machine_hour`, the price of one machine that an autoscaler starts and stops. The empty share is measured on the runners themselves, so it also counts jobs of projects that Runnerlight does not watch. If your projects use other runners too, name the ones this price is for under `runners`.
 
 ## Prometheus
 
-`[web] metrics = yes` puts Runhold's numbers at `/metrics`: jobs that wait and run, how long, and how full each runner is.
+`[web] metrics = yes` puts Runnerlight's numbers at `/metrics`: jobs that wait and run, how long, and how full each runner is.
 
 ## Free and paid
 
@@ -141,7 +141,7 @@ Free for runners that together may run up to 20 jobs at once. Above that, and fo
 - **Several sites on one page.** Each site shares numbers only, never job names.
 - **Single sign-on** with OpenID Connect. GitLab itself can be the provider.
 
-A licence is a small signed file in `/etc/runhold/licence`, readable by the group `runhold`. It is checked on your machine, without internet. Nothing stops when it ends or when you outgrow it: a notice shows, and the two paid features go off after 30 days. For a licence, write to CONTACT_EMAIL.
+A licence is a small signed file in `/etc/runnerlight/licence`, readable by the group `runnerlight`. It is checked on your machine, without internet. Nothing stops when it ends or when you outgrow it: a notice shows, and the two paid features go off after 30 days. For a licence, write to bnykor@gmail.com.
 
 ## What it does not do
 
@@ -151,7 +151,7 @@ A licence is a small signed file in `/etc/runhold/licence`, readable by the grou
 ## Develop
 
 ```sh
-python3 tests/test_runhold.py     # behaviour, against a stand-in GitLab
+python3 tests/test_runnerlight.py     # behaviour, against a stand-in GitLab
 python3 tests/test_paid_and_cloud.py
 python3 tests/test_first_day.py
 python3 tests/test_cost.py
@@ -165,4 +165,4 @@ tests/test_install.sh             # install, update, broken update, rollback
 
 Business Source License 1.1: read it, change it, and use it in production up to the free size. Each version becomes Apache 2.0 after four years. GitLab Runner is GitLab's, under the MIT licence; the bundle maker downloads it from GitLab.
 
-GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Runhold is not affiliated with, endorsed, sponsored or approved by GitLab Inc.
+GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Runnerlight is not affiliated with, endorsed, sponsored or approved by GitLab Inc.

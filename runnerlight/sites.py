@@ -1,4 +1,4 @@
-"""One Runhold reads the summary of another, for a single page over several sites. Numbers only, no job names."""
+"""One Runnerlight reads the summary of another, for a single page over several sites. Numbers only, no job names."""
 import json
 import ssl
 import urllib.error
@@ -37,7 +37,7 @@ def summary(view):
 
 def ask(site):
     request = urllib.request.Request(site["url"] + "/api/site", headers={
-        "Authorization": "Bearer " + site["key"], "User-Agent": "runhold"})
+        "Authorization": "Bearer " + site["key"], "User-Agent": "runnerlight"})
     try:
         with opener(site["ca_file"]).open(request, timeout=10) as response:
             found = json.loads(response.read(100000))
@@ -48,4 +48,4 @@ def ask(site):
     except (urllib.error.URLError, OSError) as error:
         raise GitLabError(str(getattr(error, "reason", error)))
     except (ValueError, KeyError, TypeError):
-        raise GitLabError("the answer is not a Runhold summary")
+        raise GitLabError("the answer is not a Runnerlight summary")

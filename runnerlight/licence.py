@@ -38,7 +38,7 @@ def read(text, key):
     except ValueError:
         raise ValueError("the licence file is damaged")
     if len(key) != 32 or not ed25519.verify(key, body.encode(), signature):
-        raise ValueError("the licence was not made by Runhold's owner")
+        raise ValueError("the licence was not made by Runnerlight's owner")
     try:
         until = datetime.date.fromisoformat(content["until"])
         return {"name": str(content["name"]), "jobs": int(content["jobs"]), "until": until.isoformat(),

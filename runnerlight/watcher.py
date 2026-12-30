@@ -9,7 +9,7 @@ from .gitlab import GitLab, GitLabError, read_metrics
 from .kube import MEMORY, Kubernetes
 from .sites import ask as ask_site
 
-log = logging.getLogger("runhold")
+log = logging.getLogger("runnerlight")
 
 # Failures of the machinery, not of the code under test.
 MACHINERY = {
@@ -173,7 +173,7 @@ class Watcher:
     def _note_failure(self, row, now):
         if row["status"] != "failed" or row["reason"] not in MACHINERY:
             return
-        # Only what happened lately: starting Runhold for the first time must not send last month's failures.
+        # Only what happened lately: starting Runnerlight for the first time must not send last month's failures.
         if not row["finished_at"] or now - row["finished_at"] > 900:
             return
         key = "failure:%d:%d" % (row["project_id"], row["job_id"])
@@ -232,7 +232,7 @@ class Watcher:
             return {}
 
     def _read_sites(self, now, paid):
-        """Other Runholds, each asked for its summary. A paid feature."""
+        """Other Runnerlights, each asked for its summary. A paid feature."""
         found = []
         for site in self.config.sites if paid else ():
             key = "site:" + site["name"]
@@ -291,7 +291,7 @@ class Watcher:
             problem = str(error)
             self._misses["gitlab"] = self._misses.get("gitlab", 0) + 1
             if self._misses["gitlab"] >= 2:
-                self.store.open_alert("gitlab", "gitlab", "Runhold cannot read GitLab: %s." % problem, "", now)
+                self.store.open_alert("gitlab", "gitlab", "Runnerlight cannot read GitLab: %s." % problem, "", now)
         if not problem:
             self._judge(now, runners)
         if now - self._forgot_at > FORGET_EVERY:
@@ -328,5 +328,5 @@ class Watcher:
             except Exception:  # one bad answer must not end the watching
                 log.exception("this round failed; trying again")
                 with self._lock:
-                    self._state = dict(self._state, problem="Runhold hit an unexpected error; see its log.")
+                    self._state = dict(self._state, problem="Runnerlight hit an unexpected error; see its log.")
             stop.wait(self.config.poll_seconds)

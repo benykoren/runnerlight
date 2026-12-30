@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from email.message import EmailMessage
 
-log = logging.getLogger("runhold")
+log = logging.getLogger("runnerlight")
 
 
 class Teller:
@@ -24,13 +24,13 @@ class Teller:
     def _webhook(self, text):
         request = urllib.request.Request(
             self.config.webhook_url, data=json.dumps({"text": text}).encode(),
-            headers={"Content-Type": "application/json", "User-Agent": "runhold"})
+            headers={"Content-Type": "application/json", "User-Agent": "runnerlight"})
         with urllib.request.urlopen(request, timeout=10):
             pass
 
     def _mail(self, text):
         message = EmailMessage()
-        message["Subject"] = "Runhold: " + " ".join(text.split("\n")[0].split())[:150]
+        message["Subject"] = "Runnerlight: " + " ".join(text.split("\n")[0].split())[:150]
         message["From"] = self.config.mail_from
         message["To"] = ", ".join(self.config.mail_to)
         message.set_content(text)

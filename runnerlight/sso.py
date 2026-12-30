@@ -41,7 +41,7 @@ class SingleSignOn:
 
     def _ask(self, url, data=None, headers=None):
         request = urllib.request.Request(url, data=data, headers=dict({"Accept": "application/json",
-                                                                       "User-Agent": "runhold"}, **headers or {}))
+                                                                       "User-Agent": "runnerlight"}, **headers or {}))
         try:
             with self._open(request, timeout=15) as response:
                 answer = json.loads(response.read(1000000))

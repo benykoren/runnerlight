@@ -6,7 +6,7 @@ ignore = [
   "E501", "B904", # long lines and re-raised errors: the message already says all there is
   "UP031", # the % way of putting text together, used throughout
   "S310",  # addresses come from the settings, which allow http and https only
-  "S603", "S607", # programs that Runhold starts, with arguments of its own
+  "S603", "S607", # programs that Runnerlight starts, with arguments of its own
   "S608",  # SQL built from the names of its own columns; values always go separately
   "E731",  # short named lambdas
   "S105", "S106", "S107", # file names and placeholders that sound like secrets

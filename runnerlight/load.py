@@ -1,6 +1,6 @@
 """How many places were busy in each hour of the last week, for the dashboard's graph.
 
-Measured on the runners where Runhold watched them. For earlier hours it counts the jobs it knows from GitLab,
+Measured on the runners where Runnerlight watched them. For earlier hours it counts the jobs it knows from GitLab,
 so that the first day already shows a week; jobs of projects that are not watched are missing there.
 """
 DAYS = 7

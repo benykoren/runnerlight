@@ -11,12 +11,12 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 from fake import TOKEN, Fake  # noqa: E402
-from runhold.alerts import Teller  # noqa: E402
-from runhold.config import Config, ConfigError  # noqa: E402
-from runhold.gitlab import GitLab, GitLabError  # noqa: E402
-from runhold.store import Store  # noqa: E402
-from runhold.watcher import Watcher  # noqa: E402
-from runhold.web import hash_password, make_server  # noqa: E402
+from runnerlight.alerts import Teller  # noqa: E402
+from runnerlight.config import Config, ConfigError  # noqa: E402
+from runnerlight.gitlab import GitLab, GitLabError  # noqa: E402
+from runnerlight.store import Store  # noqa: E402
+from runnerlight.watcher import Watcher  # noqa: E402
+from runnerlight.web import hash_password, make_server  # noqa: E402
 
 
 class Case(unittest.TestCase):
@@ -42,7 +42,7 @@ class Case(unittest.TestCase):
         return path
 
     def settings(self, gitlab="groups = platform", more=""):
-        return Config(self.write("runhold.ini", """
+        return Config(self.write("runnerlight.ini", """
 [gitlab]
 url = %s
 token_file = %s/token

@@ -1,10 +1,10 @@
 # The least you need:
-#   helm install runhold ./chart --namespace runhold --create-namespace \
+#   helm install runnerlight ./chart --namespace runnerlight --create-namespace \
 #     --set gitlab.url=https://gitlab.example.com --set gitlab.groups=my-group --set-file gitlab.token=./token
 # After that, NOTES says how to open the dashboard and where the password is.
 
 image:
-  repository: ghcr.io/benykoren/runhold
+  repository: ghcr.io/benykoren/runnerlight
   # Empty: the version of this chart.
   tag: ""
   pullPolicy: IfNotPresent
@@ -27,10 +27,10 @@ runner:
   # The runner's own numbers. In GitLab's chart set metrics.enabled and service.enabled to true, then for example:
   # - http://gitlab-runner.gitlab-runner.svc:9252/metrics
   metricsUrls: []
-  # Where the runner makes its job pods. Runhold gets the right to list pods there, and nothing else.
+  # Where the runner makes its job pods. Runnerlight gets the right to list pods there, and nothing else.
   jobNamespaces: []
 
-# Any other setting of runhold.ini, by section. Each is explained in runhold.ini.example.
+# Any other setting of runnerlight.ini, by section. Each is explained in runnerlight.ini.example.
 settings: {}
 #  alerts:
 #    webhook_url: https://chat.example.com/hooks/abc
@@ -60,7 +60,7 @@ ingress:
   # A Secret with the certificate. Without one the password travels in the open.
   tlsSecret: ""
 
-# Runhold's numbers for Prometheus at /metrics: counts only, no names of jobs or projects.
+# Runnerlight's numbers for Prometheus at /metrics: counts only, no names of jobs or projects.
 metrics:
   enabled: false
   serviceMonitor:

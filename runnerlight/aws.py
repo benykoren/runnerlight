@@ -1,6 +1,6 @@
-"""`runhold aws up`: autoscaled runners for GitLab in your own AWS account, with one command.
+"""`runnerlight aws up`: autoscaled runners for GitLab in your own AWS account, with one command.
 
-It drives Amazon's own `aws` program with your sign-in. Runhold has no account of yours and keeps no key.
+It drives Amazon's own `aws` program with your sign-in. Runnerlight has no account of yours and keeps no key.
 """
 import base64
 import getpass
@@ -28,8 +28,8 @@ from .web import hash_password
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMAGE = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-"
-DOWNLOADS = os.environ.get("RUNHOLD_RUNNER_DOWNLOADS", "https://gitlab-runner-downloads.s3.amazonaws.com")
-PAUSE = float(os.environ.get("RUNHOLD_PAUSE", "5"))
+DOWNLOADS = os.environ.get("RUNNERLIGHT_RUNNER_DOWNLOADS", "https://gitlab-runner-downloads.s3.amazonaws.com")
+PAUSE = float(os.environ.get("RUNNERLIGHT_PAUSE", "5"))
 SETTINGS = {"type": "m7i.large", "max": 10, "idle": 0, "spot": False, "disk": 40}
 
 
@@ -96,7 +96,7 @@ def wait_for_stack(aws, name, what):
                 bad = [e for e in events if e["ResourceStatus"].endswith("_FAILED") and "ResourceStatusReason" in e]
                 why = "%s: %s" % (bad[-1]["LogicalResourceId"], bad[-1]["ResourceStatusReason"]) if bad else "see its events in CloudFormation"
                 raise Stop("%s did not work (%s). %s%s" % (what, state, why, "" if state != "ROLLBACK_COMPLETE" else
-                                                            "\nClean up with: runhold aws down --name " + name))
+                                                            "\nClean up with: runnerlight aws down --name " + name))
             return stack
         if state != last:
             say("  %s..." % what)
@@ -105,14 +105,14 @@ def wait_for_stack(aws, name, what):
 
 
 def bundle():
-    """This very copy of Runhold as a bundle, the same bytes each time."""
+    """This very copy of Runnerlight as a bundle, the same bytes each time."""
     files = []
-    for name in ("main.py", "VERSION", "LICENSE", "install.sh", "runhold.ini.example"):
+    for name in ("main.py", "VERSION", "LICENSE", "install.sh", "runnerlight.ini.example"):
         files.append((name, os.path.join(HERE, name)))
-    for folder, inside, names in os.walk(os.path.join(HERE, "runhold")):
+    for folder, inside, names in os.walk(os.path.join(HERE, "runnerlight")):
         inside[:] = sorted(d for d in inside if d != "__pycache__")
         files += [(os.path.relpath(os.path.join(folder, n), HERE), os.path.join(folder, n)) for n in sorted(names)]
-    top, sums, buffer = "runhold-%s" % __version__, [], io.BytesIO()
+    top, sums, buffer = "runnerlight-%s" % __version__, [], io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as archive:
         def add(name, data):
             info = tarfile.TarInfo("%s/%s" % (top, name))
@@ -244,7 +244,7 @@ def from_docker_machine(path, name):
         if profile:
             one.note("The old machines had the role `%s`. The new ones have no rights in AWS. Jobs that relied on it will fail; "
                      "give them credentials through GitLab's ID tokens instead." % profile)
-    dropped = ("The login user", "The runner connected", "Runhold writes Terraform", "There is no official plugin")
+    dropped = ("The login user", "The runner connected", "Runnerlight writes Terraform", "There is no official plugin")
     notes = [n for n in one.notes if not n.startswith(dropped)]
     notes.append("The cache starts empty, in a new private bucket.")
     if one.option("ami"):
@@ -258,7 +258,7 @@ def runner_config(settings, name, bucket, region):
     one = dict(settings.get("runner") or {"name": name, "docker": {"image": "alpine:latest"}})
     policy = settings.get("policy") or fleet.policies(settings["idle"])
     if settings.get("ca"):
-        one["tls-ca-file"] = "/etc/runhold/gitlab-ca.pem"
+        one["tls-ca-file"] = "/etc/runnerlight/gitlab-ca.pem"
     one.update(
         url=settings["gitlab"], token=fleet.TOKEN, executor="docker-autoscaler",
         cache={"Type": "s3", "Shared": True, "Path": "cache", "s3": {
@@ -271,11 +271,11 @@ def runner_config(settings, name, bucket, region):
 
 
 def dashboard_config(settings):
-    return ("[gitlab]\nurl = %s\ntoken_file = /etc/runhold/gitlab-token\ngroups = %s\nprojects = %s\nca_file = %s\n\n"
+    return ("[gitlab]\nurl = %s\ntoken_file = /etc/runnerlight/gitlab-token\ngroups = %s\nprojects = %s\nca_file = %s\n\n"
             "[runner]\nmetrics_urls = http://127.0.0.1:9252/metrics\n\n[web]\nlisten = 127.0.0.1:8080\n"
-            "password_file = /etc/runhold/password\n\n[alerts]\nwebhook_url = %s\n\n[storage]\ndata_dir = /var/lib/runhold\n" % (
+            "password_file = /etc/runnerlight/password\n\n[alerts]\nwebhook_url = %s\n\n[storage]\ndata_dir = /var/lib/runnerlight\n" % (
                 settings["gitlab"], ", ".join(settings["groups"]), ", ".join(settings["projects"]),
-                "/etc/runhold/gitlab-ca.pem" if settings.get("ca") else "", settings.get("webhook", "")))
+                "/etc/runnerlight/gitlab-ca.pem" if settings.get("ca") else "", settings.get("webhook", "")))
 
 
 def upload(aws, bucket, files):
@@ -369,9 +369,9 @@ def up(given):
     account = aws("sts", "get-caller-identity")["Account"]
     stack = stack_of(aws, name)
     if stack and stack["StackStatus"] in ("ROLLBACK_COMPLETE", "ROLLBACK_FAILED", "DELETE_FAILED"):
-        raise Stop("an earlier try is left over. Remove it first: runhold aws down --name " + name)
+        raise Stop("an earlier try is left over. Remove it first: runnerlight aws down --name " + name)
     if stack and not output(stack, "Bucket"):
-        raise Stop("there is already a stack named %s that Runhold did not make, or that is being changed now" % name)
+        raise Stop("there is already a stack named %s that Runnerlight did not make, or that is being changed now" % name)
     runner_token = one_line(given.runner_token_file) if given.runner_token_file else ""
     read_token = one_line(given.read_token_file) if given.read_token_file else ""
     if not stack and sys.stdin.isatty():
@@ -418,7 +418,7 @@ def up(given):
         settings["max"], settings["type"], ", spot" if settings["spot"] else "",
         ", plus idle ones as your schedule asks" if any(p["idle_count"] for p in settings.get("policy") or fleet.policies(settings["idle"])) else ""))
     say("  1 private bucket, 1 role, 2 security groups. No open port.")
-    say("AWS charges you for the machines, disks and traffic. `runhold aws down` removes everything.")
+    say("AWS charges you for the machines, disks and traffic. `runnerlight aws down` removes everything.")
     for note in notes:
         say("Check: " + note)
     if not agreed("Go on?", given.yes):
@@ -428,7 +428,7 @@ def up(given):
     password = ""
     if not stack:
         password = secrets.token_urlsafe(15)
-    path = "/runhold/%s/" % name
+    path = "/runnerlight/%s/" % name
     changed = settings.get("secrets_at", "")
     for key, value in (("runner-token", runner_token), ("read-token", read_token), ("password", password and hash_password(password))):
         if value:
@@ -465,7 +465,7 @@ def up(given):
                 time.sleep(PAUSE)
 
     files = {"bundle.tar.gz": bundle(), "config.toml": runner_config(settings, name, bucket, aws.region).encode(),
-             "runhold.ini": dashboard_config(settings).encode()}
+             "runnerlight.ini": dashboard_config(settings).encode()}
     if ca:
         files["gitlab-ca.pem"] = ca
     if given.licence:
@@ -493,12 +493,12 @@ def up(given):
         if told.get("serial") == serial:
             if told["state"] == "ready":
                 say("Ready: %s" % told["words"])
-                say("Run a job with the runner's test tag. Watch it here: runhold aws open --name %s --region %s" % (name, aws.region))
+                say("Run a job with the runner's test tag. Watch it here: runnerlight aws open --name %s --region %s" % (name, aws.region))
                 return 0
             raise Stop("the manager could not finish: %s\nIt tries again every five minutes. After a change here, run the same command again" % told["words"])
         time.sleep(PAUSE * 2)
     raise Stop("the manager has not answered in %d minutes. Can its subnet reach the internet and GitLab?\n"
-               "Look again later with: runhold aws status --name %s --region %s" % (given.wait, name, aws.region))
+               "Look again later with: runnerlight aws status --name %s --region %s" % (given.wait, name, aws.region))
 
 
 def need_stack(aws, name):
@@ -521,7 +521,7 @@ def status(given):
     if not told:
         say("Manager: no word from it yet")
         return 1
-    say("Manager: %s, %s (Runhold %s, runner %s)" % (
+    say("Manager: %s, %s (Runnerlight %s, runner %s)" % (
         told["state"] if told["serial"] == wanted.get("serial") else "a newer setup is on its way; last word: " + told["state"],
         time.strftime("%d %b %H:%M", time.localtime(told["at"])), told["version"], told["runner"]))
     say("  " + told["words"])
@@ -560,8 +560,8 @@ def empty_group(aws, group):
 def down(given):
     aws, name = Aws(given.region, given.profile), given.name
     stack = need_stack(aws, name)
-    if "/runhold" not in json.dumps(aws("cloudformation", "get-template", "--stack-name", name)):
-        raise Stop("the stack %s was not made by Runhold" % name)
+    if "/runnerlight" not in json.dumps(aws("cloudformation", "get-template", "--stack-name", name)):
+        raise Stop("the stack %s was not made by Runnerlight" % name)
     say("This ends every running job and removes the machines, the cache and the dashboard's history of %s in %s." % (name, aws.region))
     if not agreed("Remove it?", given.yes):
         say("Nothing was done.")
@@ -585,7 +585,7 @@ def down(given):
             raise Stop("AWS could not remove everything. Run the same command again, or see CloudFormation in the console")
         time.sleep(PAUSE)
     for key in ("runner-token", "read-token", "password"):
-        aws("ssm", "delete-parameter", "--name", "/runhold/%s/%s" % (name, key), quiet=True)
+        aws("ssm", "delete-parameter", "--name", "/runnerlight/%s/%s" % (name, key), quiet=True)
     say("Removed. Delete the runner in GitLab too, and the two tokens.")
     return 0
 
@@ -593,7 +593,7 @@ def down(given):
 def arguments(parser):
     parser.description = "Autoscaled runners in your own AWS account. Uses Amazon's `aws` program and your sign-in."
     actions = parser.add_subparsers(dest="action", required=True, metavar="action")
-    common = {"--name": {"default": "runhold", "help": "name of the setup (default: %(default)s)"},
+    common = {"--name": {"default": "runnerlight", "help": "name of the setup (default: %(default)s)"},
               "--region": {"help": "AWS region (default: the one of your aws program)"}, "--profile": {"help": "profile of your aws program"}}
     made = {}
     for action, words in (("up", "make it, or change it: run it again with new options"), ("status", "how it is doing"),

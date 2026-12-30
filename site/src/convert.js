@@ -1,5 +1,5 @@
 "use strict";
-// The same as runhold/migrate.py and runhold/fleet.py, for the browser. tests/test_site.py holds the two together:
+// The same as runnerlight/migrate.py and runnerlight/fleet.py, for the browser. tests/test_site.py holds the two together:
 // it gives both the same files and wants the same answer, letter for letter.
 const Convert = (() => {
   const TOKEN = "PUT-THE-NEW-RUNNER-TOKEN-HERE";
@@ -75,7 +75,7 @@ Docker Machine installed Docker by itself; the autoscaler does not. One way to m
         ["manager_security_group_id", "Security group of the machine that runs gitlab-runner.", "string"]);
     }
     todo.push(["manager_role_name", "IAM role of the machine that runs gitlab-runner.", "string"]);
-    const out = ["# Written by Runhold. Read it before you apply it: it creates machines that cost money.",
+    const out = ["# Written by Runnerlight. Read it before you apply it: it creates machines that cost money.",
       "terraform {", "  required_providers {", "    aws = { source = \"hashicorp/aws\" }", "  }", "}", "",
       "provider \"aws\" {", `  region = ${hcl(f.region)}`, "}", ""];
     for (const [key, words, kind] of todo) out.push(`variable "${key}" {`, `  description = ${hcl(words)}`, `  type        = ${kind}`, "}", "");
@@ -246,7 +246,7 @@ Docker Machine installed Docker by itself; the autoscaler does not. One way to m
         if (this.driver === "google") { values.project = this.last("google-project"); values.zone = this.last("google-zone"); }
         else { values.subscription_id = this.last("azure-subscription-id"); values.resource_group_name = this.last("azure-resource-group"); }
         Object.assign(scale, {plugin, plugin_config: values, connector_config: {username: "PUT-THE-LOGIN-USER-HERE"}});
-        this.note(`Runhold writes Terraform for AWS only. Create the ${this.driver === "google" ? "instance group" : "scale set"} yourself, with an image that has Docker, and fill in \`plugin_config\`.`);
+        this.note(`Runnerlight writes Terraform for AWS only. Create the ${this.driver === "google" ? "instance group" : "scale set"} yourself, with an image that has Docker, and fill in \`plugin_config\`.`);
       } else {
         Object.assign(scale, {plugin: "PUT-THE-PLUGIN-HERE", plugin_config: {name: this.group}});
         this.note(`There is no official plugin for the driver \`${this.driver || "unknown"}\`. GitLab lists community plugins at https://docs.gitlab.com/runner/fleet_scaling/fleeting/`);

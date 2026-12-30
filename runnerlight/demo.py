@@ -1,4 +1,4 @@
-"""`runhold demo`: the dashboard with made-up jobs. No GitLab, no network, no installation."""
+"""`runnerlight demo`: the dashboard with made-up jobs. No GitLab, no network, no installation."""
 import datetime
 import os
 import random
@@ -74,8 +74,8 @@ class Made:
 
 
 def config(port, folder=None):
-    folder = folder or tempfile.mkdtemp(prefix="runhold-demo-")
-    path = os.path.join(folder, "runhold.ini")
+    folder = folder or tempfile.mkdtemp(prefix="runnerlight-demo-")
+    path = os.path.join(folder, "runnerlight.ini")
     with open(os.path.join(folder, "token"), "w") as out:
         out.write("demo")
     with open(path, "w") as out:

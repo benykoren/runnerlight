@@ -37,7 +37,7 @@ class Store:
         self._db = self._connect()
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
         if version > SCHEMA:
-            # An older Runhold after a rollback. The newer history is set aside, never deleted.
+            # An older Runnerlight after a rollback. The newer history is set aside, never deleted.
             self._db.close()
             aside = "%s.newer-%d" % (self.path, int(time.time()))
             for end in ("", "-wal", "-shm"):

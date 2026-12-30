@@ -3,17 +3,17 @@ License text copyright (c) 2020 MariaDB Corporation Ab, All Rights Reserved.
 
 Parameters
 
-Licensor:             LICENSOR_NAME
-Licensed Work:        Runhold 0.4.0. The Licensed Work is (c) 2026 LICENSOR_NAME.
+Licensor:             Benny Koren
+Licensed Work:        Runnerlight 0.4.0. The Licensed Work is (c) 2026 Benny Koren.
 Additional Use Grant: You may make production use of the Licensed Work for CI
                       runners that together may run no more than 20 jobs at the
-                      same time, without the features that Runhold marks as
+                      same time, without the features that Runnerlight marks as
                       paid (several sites, single sign-on). Those limits count
                       your whole organization, with its affiliates.
 Change Date:          Four years from the date the Licensed Work is published.
 Change License:       Apache License, Version 2.0
 
-For a commercial licence, please contact CONTACT_EMAIL.
+For a commercial licence, please contact bnykor@gmail.com.
 
 Notice
 

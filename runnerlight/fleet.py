@@ -1,6 +1,6 @@
 """Writes the files for GitLab's own autoscaler: a config.toml for the runner manager, and Terraform for AWS.
 
-Runhold only writes files. It never touches a cloud account.
+Runnerlight only writes files. It never touches a cloud account.
 """
 import json
 import os
@@ -69,7 +69,7 @@ def terraform(f):
         todo.append(("vpc_id", "The network of those subnets.", "string"))
         todo.append(("manager_security_group_id", "Security group of the machine that runs gitlab-runner.", "string"))
     todo.append(("manager_role_name", "IAM role of the machine that runs gitlab-runner.", "string"))
-    out = ["# Written by Runhold. Read it before you apply it: it creates machines that cost money.",
+    out = ["# Written by Runnerlight. Read it before you apply it: it creates machines that cost money.",
            "terraform {", "  required_providers {", "    aws = { source = \"hashicorp/aws\" }", "  }", "}", "",
            "provider \"aws\" {", "  region = %s" % hcl(f["region"]), "}", ""]
     for key, words, kind in todo:
@@ -182,7 +182,7 @@ def arguments(parser):
     parser.add_argument("--idle", type=int, default=0, help="machines kept ready on working days, 8:00 to 18:00 UTC (default: %(default)s)")
     parser.add_argument("--spot", action="store_true", help="cheaper machines that AWS may take back during a job")
     parser.add_argument("--name", default="gitlab-jobs", help="name of the group (default: %(default)s)")
-    parser.add_argument("--out", default="runhold-cloud", help="folder for the files (default: %(default)s)")
+    parser.add_argument("--out", default="runnerlight-cloud", help="folder for the files (default: %(default)s)")
 
 
 def run(given):

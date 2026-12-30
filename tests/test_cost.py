@@ -7,11 +7,11 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
-from runhold import cost, load, report  # noqa: E402
-from runhold.config import Config, ConfigError  # noqa: E402
-from runhold.store import Store  # noqa: E402
-from runhold.gitlab import GitLabError  # noqa: E402
-from runhold.watcher import Watcher  # noqa: E402
+from runnerlight import cost, load, report  # noqa: E402
+from runnerlight.config import Config, ConfigError  # noqa: E402
+from runnerlight.store import Store  # noqa: E402
+from runnerlight.gitlab import GitLabError  # noqa: E402
+from runnerlight.watcher import Watcher  # noqa: E402
 
 NOW = 1_800_000_000.0
 WEEK = 7 * 86400
@@ -25,7 +25,7 @@ class Costs(unittest.TestCase):
         self.addCleanup(self.store.close)
 
     def config(self, prices):
-        path = os.path.join(self.folder, "runhold.ini")
+        path = os.path.join(self.folder, "runnerlight.ini")
         with open(path, "w") as out:
             out.write("[gitlab]\nurl = http://127.0.0.1\ntoken_file = %s\nprojects = a/b\n[runner]\nmetrics_urls = http://r1/metrics\n"
                       "[cost]\n%s\n[storage]\ndata_dir = %s\n" % (path + "-token", prices, self.folder))

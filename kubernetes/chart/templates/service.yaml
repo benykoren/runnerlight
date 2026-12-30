@@ -1,11 +1,11 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "runhold.name" . }}
-  labels: {{- include "runhold.labels" . | nindent 4 }}
+  name: {{ include "runnerlight.name" . }}
+  labels: {{- include "runnerlight.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
-  selector: {{- include "runhold.select" . | nindent 4 }}
+  selector: {{- include "runnerlight.select" . | nindent 4 }}
   ports:
     - name: http
       port: {{ .Values.service.port }}
@@ -15,8 +15,8 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "runhold.name" . }}
-  labels: {{- include "runhold.labels" . | nindent 4 }}
+  name: {{ include "runnerlight.name" . }}
+  labels: {{- include "runnerlight.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
   annotations: {{- toYaml . | nindent 4 }}
   {{- end }}
@@ -37,7 +37,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "runhold.name" . }}
+                name: {{ include "runnerlight.name" . }}
                 port:
                   name: http
 {{- end }}
@@ -46,15 +46,15 @@ spec:
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: {{ include "runhold.name" . }}
+  name: {{ include "runnerlight.name" . }}
   labels:
-    {{- include "runhold.labels" . | nindent 4 }}
+    {{- include "runnerlight.labels" . | nindent 4 }}
     {{- with .Values.metrics.serviceMonitor.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
   selector:
-    matchLabels: {{- include "runhold.select" . | nindent 6 }}
+    matchLabels: {{- include "runnerlight.select" . | nindent 6 }}
   endpoints:
     - port: http
       path: /metrics
