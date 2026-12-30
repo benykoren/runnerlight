@@ -27,7 +27,9 @@ const REASONS = {
   stuck_or_timeout_failure: "No runner took it in time", job_execution_timeout: "Ran past its time limit",
   runner_unsupported: "The runner is too old for it", scheduler_failure: "GitLab could not schedule it",
   missing_dependency_failure: "An artifact it needs is missing", api_failure: "GitLab's API failed",
-  unmet_prerequisites: "Something it needs was not ready"
+  unmet_prerequisites: "Something it needs was not ready",
+  runner_configuration_error: "The runner could not start it: check the image's name", image_pull_failure: "Its image could not be pulled",
+  job_router_failure: "GitLab could not hand it to a runner", data_integrity_failure: "GitLab found its data broken"
 };
 const reason = r => REASONS[r] || (r ? r.replaceAll("_", " ") : "–");
 

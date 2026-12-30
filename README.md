@@ -6,7 +6,7 @@ One file goes in. It installs GitLab's official runner next to a dashboard that 
 
 ![The dashboard: two jobs wait because every runner is full; below, how many runners are needed, busy places by hour, and costs](docs/dashboard.png)
 
-**Status: 0.4, early.** Tested by hand against stand-ins, and by GitHub against a real GitLab, runner, systemd and Kubernetes cluster (see `tests/real`); AWS only against a simulation. Try it beside what you have before you rely on it.
+**Status: 0.4, early.** Tested against a real GitLab 19.7 with its runner, a real systemd and a real Kubernetes cluster (see `tests/real`). AWS only against a simulation, and single sign-on only against a stand-in. Try it beside what you have before you rely on it.
 
 ## See it now
 

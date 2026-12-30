@@ -11,12 +11,12 @@ concurrency:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.python == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.11", "3.14"]
+        python: ["3.9", "3.11", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -24,10 +24,10 @@ jobs:
         with: {python-version: "${{ matrix.python }}"}
       # Runhold itself needs none of these; they stand in for AWS and read Terraform.
       - run: pip install awscli "moto[server]" python-hcl2
-        if: matrix.python == '3.14'
+        if: matrix.python == '3.15'
       - run: |
           for test in tests/test_*.py; do
-            case "$test" in *test_aws.py) [ "${{ matrix.python }}" = 3.14 ] || continue ;; esac
+            case "$test" in *test_aws.py) [ "${{ matrix.python }}" = 3.15 ] || continue ;; esac
             echo "::group::$test"; python "$test"; echo "::endgroup::"
           done
 
@@ -38,13 +38,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: {python-version: "3.14"}
+        with: {python-version: "3.15"}
       - run: pip install ruff cfn-lint kubernetes-validate
       - run: ruff check .
       - run: shellcheck --severity warning install.sh tools/make-bundle.sh tests/test_install.sh tests/real/*.sh
       - name: CloudFormation template
         run: |
-          python -c "import json; from runhold.aws_stack import template; print(json.dumps(template()))" >/tmp/stack.json
+          python -c "from runhold.aws_stack import template; print(template())" >/tmp/stack.json
           cfn-lint /tmp/stack.json
       - name: Helm chart
         run: |
