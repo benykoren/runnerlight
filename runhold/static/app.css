@@ -17,7 +17,16 @@ h2{font-size:15px;margin:36px 0 10px}
 .notes li{border-left:3px solid var(--wait);padding:4px 0 4px 12px;margin:8px 0;overflow-wrap:anywhere}
 .notes li.bad{border-color:var(--bad)}
 .advice{font-size:18px;max-width:62ch;margin:0 0 14px;text-wrap:pretty}
-.today{font-weight:600}
+figure{margin:0;background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px 14px 8px}
+figure+details{margin-top:12px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 10px;font-size:13px;color:var(--quiet)}
+.key span{display:flex;align-items:center;gap:7px}.key i{width:12px;height:12px;border-radius:2px;flex:none}
+.key .busy{background:var(--busy)}.key .empty{background:var(--free)}.key .known{background:var(--busy);opacity:.5}
+#load svg{display:block;width:100%;height:170px;touch-action:pan-y}
+#load .places{fill:var(--free)}#load .busy{fill:var(--busy)}#load .known{fill:var(--busy);opacity:.5}
+#load .day{stroke:var(--line)}#load .at{stroke:var(--ink)}#load text{fill:var(--quiet);font-size:12px}
+.tip{margin:6px 0 0;font-size:13px;min-height:1.5em;font-variant-numeric:tabular-nums}
+.today{font-weight:600}.hint{font-size:13px}#cost-more{margin:0;max-width:70ch}
 summary{cursor:pointer;color:var(--quiet);margin-bottom:10px;width:max-content}
 .runner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}
 .runner:last-child{border-bottom:1px solid var(--line)}

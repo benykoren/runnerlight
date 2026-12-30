@@ -88,7 +88,7 @@ class Setup:
                 shutil.copyfileobj(response, out)
             if digest(path + ".new") != want["sha256"]:
                 raise RuntimeError("the runner does not match GitLab's published checksum")
-            os.chmod(path + ".new", 0o755)
+            os.chmod(path + ".new", 0o755)  # noqa: S103 - a program that everybody may run
             os.replace(path + ".new", path)
         return path
 
@@ -100,7 +100,7 @@ class Setup:
             if hasattr(tarfile, "data_filter"):
                 archive.extractall(folder, filter="data")
             else:
-                archive.extractall(folder)
+                archive.extractall(folder)  # noqa: S202 - an older Python; its checksum was compared
         folder = os.path.join(folder, os.listdir(folder)[0])
         os.makedirs(folder + "/bin", exist_ok=True)
         shutil.copy2(self.runner(), folder + "/bin/gitlab-runner")

@@ -1,0 +1,80 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "${{ matrix.python }}"}
+      # Runhold itself needs none of these; they stand in for AWS and read Terraform.
+      - run: pip install awscli "moto[server]" python-hcl2
+        if: matrix.python == '3.14'
+      - run: |
+          for test in tests/test_*.py; do
+            case "$test" in *test_aws.py) [ "${{ matrix.python }}" = 3.14 ] || continue ;; esac
+            echo "::group::$test"; python "$test"; echo "::endgroup::"
+          done
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.14"}
+      - run: pip install ruff cfn-lint kubernetes-validate
+      - run: ruff check .
+      - run: shellcheck --severity warning install.sh tools/make-bundle.sh tests/test_install.sh tests/real/*.sh
+      - name: CloudFormation template
+        run: |
+          python -c "import json; from runhold.aws_stack import template; print(json.dumps(template()))" >/tmp/stack.json
+          cfn-lint /tmp/stack.json
+      - name: Helm chart
+        run: |
+          helm lint kubernetes/chart --strict --values tests/real/values.yaml
+          helm template runhold kubernetes/chart --values tests/real/values.yaml >/tmp/objects.yaml
+          kubernetes-validate --strict /tmp/objects.yaml
+      - name: The version is the same everywhere
+        run: |
+          version=$(cat VERSION)
+          grep -qx "version: $version" kubernetes/chart/Chart.yaml
+          grep -qx "appVersion: \"$version\"" kubernetes/chart/Chart.yaml
+          grep -q "^## $version" CHANGELOG.md
+
+  server:
+    name: Install on a real systemd
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: sudo tests/test_install.sh
+      - run: sudo tests/real/systemd.sh
+
+  cluster:
+    name: Install in a real cluster
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with: {cluster_name: runhold}
+      - run: tests/real/cluster.sh

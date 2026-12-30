@@ -10,7 +10,7 @@ BASE=$ROOT/opt/runhold
 ETC=$ROOT/etc/runhold
 DATA=$ROOT/var/lib/runhold
 UNITS=$ROOT/etc/systemd/system
-HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'Stopped: %s\n' "$*" >&2; exit 1; }

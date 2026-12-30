@@ -12,7 +12,7 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode
 
-from . import __version__, report
+from . import __version__, numbers, report
 from .sites import summary
 from .sso import Refused, SingleSignOn
 
@@ -44,8 +44,8 @@ def password_matches(password, stored):
 class Gate:
     """Sessions live in memory: a restart signs everybody out."""
 
-    def __init__(self, password_file):
-        self._file = password_file
+    def __init__(self, password_file, password_text=""):
+        self._file, self._text = password_file, password_text
         self._sessions, self._tries = {}, {}
         self._lock = threading.Lock()
 
@@ -58,12 +58,15 @@ class Gate:
             self._tries[address] = tries + [now]
             if len(self._tries) > 10000:
                 self._tries = {address: self._tries[address]}
-        try:
-            with open(self._file, encoding="ascii") as handle:
-                stored = handle.read()
-        except (OSError, UnicodeDecodeError, TypeError):
-            return None, "No password is set yet. Run: runhold set-password"
-        if not password_matches(password, stored):
+        if self._text:
+            right = hmac.compare_digest(hashlib.sha256(password.encode()).digest(), hashlib.sha256(self._text.encode()).digest())
+        else:
+            try:
+                with open(self._file, encoding="ascii") as handle:
+                    right = password_matches(password, handle.read())
+            except (OSError, UnicodeDecodeError, TypeError):
+                return None, "No password is set yet. Run: runhold set-password"
+        if not right:
             return None, "That password is not right."
         with self._lock:
             self._tries.pop(address, None)
@@ -102,7 +105,8 @@ def overview(config, store, watcher, now=None):
 
 def make_server(config, store, watcher, no_password=False):
     """no_password: for `try` and `demo`, which only this machine can reach."""
-    gate = Gate(config.password_file)
+    gate = Gate(config.password_file, config.password_text)
+    # secure: people reach this over https, here or at a proxy in front, so cookies may insist on it.
     secure = bool(config.tls_cert) or bool(config.sso and config.sso["public_url"].startswith("https:"))
     sso = SingleSignOn(config.sso) if config.sso else None
 
@@ -167,6 +171,8 @@ def make_server(config, store, watcher, no_password=False):
                 return self._file(path)
             if path == "/api/door":
                 return self._json(200, {"sso": sso_on()})
+            if path == "/metrics" and config.metrics:
+                return self._answer(200, numbers.text(overview(config, store, watcher)).encode(), "text/plain; version=0.0.4; charset=utf-8")
             if path == "/api/site":
                 return self._site()
             if path.startswith("/sso/"):
@@ -178,7 +184,7 @@ def make_server(config, store, watcher, no_password=False):
             if path == "/api/overview":
                 return self._json(200, overview(config, store, watcher))
             if path == "/report.txt":
-                return self._answer(200, report.text(store, advice=watcher.state()["advice"]).encode() + b"\n", "text/plain; charset=utf-8")
+                return self._answer(200, report.text(store, advice=watcher.state()["advice"], cost=watcher.state()["cost"]).encode() + b"\n", "text/plain; charset=utf-8")
             self._json(404, {"error": "not found"})
 
         do_HEAD = do_GET
@@ -233,10 +239,10 @@ def make_server(config, store, watcher, no_password=False):
 
         def finish_request(self, request, address):
             # The TLS greeting happens in the request's own thread: a silent client cannot hold up the others.
-            if secure:
+            if config.tls_cert:
                 request = tls.wrap_socket(request, server_side=True)
             super().finish_request(request, address)
-            if secure:
+            if config.tls_cert:
                 try:
                     request.unwrap()
                 except (OSError, ValueError):
@@ -248,7 +254,7 @@ def make_server(config, store, watcher, no_password=False):
     if ":" in config.listen_host:
         import socket
         Server.address_family = socket.AF_INET6
-    if secure:
+    if config.tls_cert:
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(config.tls_cert, config.tls_key)

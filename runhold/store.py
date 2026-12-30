@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS jobs (
   PRIMARY KEY (project_id, job_id));
 CREATE INDEX IF NOT EXISTS jobs_status ON jobs (status);
 CREATE INDEX IF NOT EXISTS jobs_finished ON jobs (finished_at);
+CREATE TABLE IF NOT EXISTS use (
+  hour INTEGER PRIMARY KEY, seconds REAL NOT NULL, places REAL NOT NULL, busy REAL NOT NULL, machines REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS facts (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS alerts (
   id INTEGER PRIMARY KEY, key TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL,
@@ -101,10 +103,39 @@ class Store:
         return row
 
     def projects(self, since, until=float("inf"), limit=20):
-        return self._rows("SELECT project, COUNT(*) AS jobs, SUM(status = 'failed') AS failed, "
+        return self._rows("SELECT project_id, project, COUNT(*) AS jobs, SUM(status = 'failed') AS failed, "
                           "COALESCE(SUM(ran), 0) AS ran, AVG(waited) AS waited, COALESCE(SUM(waited), 0) AS waited_all "
                           "FROM jobs WHERE finished_at >= ? AND finished_at < ? "
                           "GROUP BY project_id ORDER BY ran DESC LIMIT ?", (since, until, limit))
+
+    def ran_by_project(self, since, runners=()):
+        """{project number: seconds its jobs ran}, on the named runners or on all."""
+        where = " AND runner IN (%s)" % ", ".join("?" * len(runners)) if runners else ""
+        return {r["project_id"]: r["ran"] for r in self._rows(
+            "SELECT project_id, SUM(ran) AS ran FROM jobs WHERE finished_at >= ? AND ran IS NOT NULL%s GROUP BY project_id" % where,
+            (since,) + tuple(runners))}
+
+    def add_use(self, now, seconds, places, busy, machines):
+        """For so many seconds the runners had this many places, busy places and cloud machines."""
+        with self._lock, self._db:
+            self._db.execute("INSERT INTO use VALUES (?, ?, ?, ?, ?) ON CONFLICT (hour) DO UPDATE SET seconds = seconds + excluded.seconds, "
+                             "places = places + excluded.places, busy = busy + excluded.busy, machines = machines + excluded.machines",
+                             (int(now // 3600), seconds, places * seconds, busy * seconds, machines * seconds))
+
+    def use_since(self, since):
+        return self._rows("SELECT COALESCE(SUM(seconds), 0) AS seconds, COALESCE(SUM(places), 0) AS places, COALESCE(SUM(busy), 0) AS busy, "
+                          "COALESCE(SUM(machines), 0) AS machines FROM use WHERE hour >= ?", (int(since // 3600) + 1,))[0]
+
+    def use_by_hour(self, first):
+        return self._rows("SELECT * FROM use WHERE hour >= ?", (first,))
+
+    def ran_since(self, since, now, runners=()):
+        """(started_at, seconds) of the jobs that ran after a moment, with those that still run."""
+        where = " AND runner IN (%s)" % ", ".join("?" * len(runners)) if runners else ""
+        with self._lock:
+            return [tuple(r) for r in self._db.execute(
+                "SELECT started_at, COALESCE(ran, ? - started_at) FROM jobs WHERE started_at IS NOT NULL "
+                "AND (finished_at >= ? OR status = 'running')%s" % where, (now, since) + tuple(runners))]
 
     def finished(self, since):
         """(started_at, waited, ran) of the jobs that ran, for playing them again."""
@@ -156,3 +187,4 @@ class Store:
             self._db.execute("DELETE FROM jobs WHERE status NOT IN (?, ?) AND "
                              "COALESCE(finished_at, updated_at) < ?", OPEN + (moment,))
             self._db.execute("DELETE FROM alerts WHERE closed_at < ?", (moment,))
+            self._db.execute("DELETE FROM use WHERE hour < ?", (int(moment // 3600),))

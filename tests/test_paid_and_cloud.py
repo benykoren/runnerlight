@@ -456,7 +456,7 @@ class Moving(unittest.TestCase):
         for secret in ("OLDTOKEN", "CACHESECRET", "AKIAOLD", "AWSSECRET", "SECRETDATA", "KEEP"):
             self.assertNotIn(secret, shown)
         for words in ("`30 * * * * * *` has no exact match", "MaxGrowthRate = 5", "amazonec2-monitoring = true", "`amazonec2-userdata`",
-                      "engine-registry-mirror = http://mirror:5000", "AWS keys stood", "highest spot price", "1 other runners"):
+                      "engine-registry-mirror = http://mirror:5000", "AWS keys stood", "highest spot price", "One other runner in"):
             self.assertIn(words, files["README.md"])
         tree = json.dumps(self.tf(files["main.tf"]))
         for words in ("m5.xlarge", "subnet-1", "AZRebalance", "price-capacity-optimized", "$${x}"):

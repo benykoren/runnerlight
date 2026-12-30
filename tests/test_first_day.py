@@ -3,23 +3,20 @@ import json
 import os
 import pty
 import random
-import re
 import select
 import signal
 import sys
 import threading
 import time
 import unittest
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
 sys.path[:0] = [HERE, TOP]
-from fake import TOKEN, Fake  # noqa: E402
+from fake import TOKEN  # noqa: E402
 from test_paid_and_cloud import More, visit  # noqa: E402
 from runhold import advise, demo, setup  # noqa: E402
 from runhold.config import Config  # noqa: E402
-from runhold.watcher import Watcher  # noqa: E402
 from runhold.web import make_server, password_matches  # noqa: E402
 
 

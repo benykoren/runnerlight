@@ -3,6 +3,7 @@ import datetime
 import time
 
 from .config import DAYS
+from .cost import money
 from .watcher import MACHINERY, minutes
 
 WEEK = 7 * 86400
@@ -14,7 +15,7 @@ def length(seconds):
     return "%d s" % round(seconds) if seconds < 60 else minutes(seconds)
 
 
-def text(store, until=None, advice=None):
+def text(store, until=None, advice=None, cost=None):
     until = until or time.time()
     since = until - WEEK
     now, before = store.totals(since, until, tuple(MACHINERY)), store.totals(since - WEEK, since, tuple(MACHINERY))
@@ -42,6 +43,11 @@ def text(store, until=None, advice=None):
             row["project"], length(row["waited_all"]), row["jobs"], row["failed"] or 0))
     if advice and advice["better"] is not None:
         lines += ["", advice["words"]]
+    if cost:
+        lines += ["", cost["words"]] + [cost[k] for k in ("note", "change") if cost.get(k)]
+        names = {r["project_id"]: r["project"] for r in store.projects(since, until, 1000)}
+        dear = sorted(((v, names[k]) for k, v in cost["projects"].items() if k in names), reverse=True)[:5]
+        lines += ["  %s: %s" % (name, money(cost["currency"], value)) for value, name in dear]
     return "\n".join(lines)
 
 
@@ -54,7 +60,7 @@ def due(day, hour, now):
     return moment.timestamp()
 
 
-def send_when_due(config, store, teller, now=None, advice=None):
+def send_when_due(config, store, teller, now=None, advice=None, cost=None):
     if not config.report_day or not teller.ways():
         return
     now = now or time.time()
@@ -62,5 +68,5 @@ def send_when_due(config, store, teller, now=None, advice=None):
     if sent is None:
         # Just installed: the first report comes at the next turn, not in the middle of a week.
         store.set_fact("report_sent", moment)
-    elif float(sent) < moment and teller.send(text(store, moment, advice)):
+    elif float(sent) < moment and teller.send(text(store, moment, advice, cost)):
         store.set_fact("report_sent", moment)

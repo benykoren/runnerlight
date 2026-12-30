@@ -593,8 +593,8 @@ def down(given):
 def arguments(parser):
     parser.description = "Autoscaled runners in your own AWS account. Uses Amazon's `aws` program and your sign-in."
     actions = parser.add_subparsers(dest="action", required=True, metavar="action")
-    common = {"--name": dict(default="runhold", help="name of the setup (default: %(default)s)"),
-              "--region": dict(help="AWS region (default: the one of your aws program)"), "--profile": dict(help="profile of your aws program")}
+    common = {"--name": {"default": "runhold", "help": "name of the setup (default: %(default)s)"},
+              "--region": {"help": "AWS region (default: the one of your aws program)"}, "--profile": {"help": "profile of your aws program"}}
     made = {}
     for action, words in (("up", "make it, or change it: run it again with new options"), ("status", "how it is doing"),
                           ("open", "open the dashboard through AWS, without an open port"), ("down", "remove everything")):

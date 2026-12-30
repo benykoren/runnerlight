@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs, updates, breaks and rolls back real bundles in a folder, with the real dashboard process.
 set -eu
-HERE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd); T=$(mktemp -d); export T
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd); T=$(mktemp -d); export T
 stop() { [ ! -f "$T/pid" ] || kill "$(cat "$T/pid")" 2>/dev/null || true; rm -rf "$T"; }
 trap stop EXIT
 ok() { printf 'ok   %s\n' "$1"; }
@@ -42,7 +42,7 @@ echo x >>"$T/runhold-0.2.0-linux-amd64/runhold/store.py"
 rm -rf "$T/src-0.2.0" "$T/runhold-0.2.0-linux-amd64"; bundle 0.2.0
 
 "$T/runhold-0.1.0-linux-amd64/install.sh" >"$T/out"
-want "first install says what is left" grep -q "Four steps are left" "$T/out"
+want "first install says what is left" grep -qi "four steps are left" "$T/out"
 sed -i "s#^url = .*#url = http://127.0.0.1:9#; s#^groups =.*#groups = platform#; s#^listen = .*#listen = 127.0.0.1:$port#" "$T/root/etc/runhold/runhold.ini"
 echo token >"$T/root/etc/runhold/gitlab-token"
 echo "a long password" | "$T/root/usr/local/bin/runhold" set-password >/dev/null; want "password set" [ -s "$T/root/etc/runhold/password" ]

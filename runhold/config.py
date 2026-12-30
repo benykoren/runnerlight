@@ -57,8 +57,21 @@ class Config:
         self.metrics_urls = [_http_url("[runner] metrics_urls", u)
                              for u in _list(self._get("runner", "metrics_urls"))]
 
+        self.cost_month = self._price("month")
+        self.cost_machine_hour = self._price("machine_hour")
+        if self.cost_month and self.cost_machine_hour:
+            raise ConfigError("[cost] set month or machine_hour, not both")
+        self.jobs_per_machine = self._int("cost", "jobs_per_machine", 1, 1, 1000)
+        self.currency = self._get("cost", "currency") or "$"
+        self.cost_runners = _list(self._get("cost", "runners"))
+
         self.listen_host, self.listen_port = self._listen()
         self.password_file = self._get("web", "password_file")
+        # The password itself, as Kubernetes keeps secrets. On a server, set-password writes password_file instead.
+        self.password_text = self._secret("web", "password_text_file", required=False)
+        if self.password_text and len(self.password_text) < 10:
+            raise ConfigError("[web] password_text_file must hold at least 10 characters")
+        self.metrics = self._bool("web", "metrics", False)
         self.tls_cert = self._get("web", "tls_cert")
         self.tls_key = self._get("web", "tls_key")
         if bool(self.tls_cert) != bool(self.tls_key):
@@ -140,9 +153,19 @@ class Config:
             raise ConfigError("[%s] %s must be between %d and %d" % (section, key, low, high))
         return value
 
+    def _price(self, key):
+        raw = self._get("cost", key)
+        try:
+            value = float(raw or 0)
+        except ValueError:
+            value = -1
+        if not 0 <= value <= 1e9:  # also refuses "nan"
+            raise ConfigError("[cost] %s must be a number, without a currency sign or a comma" % key)
+        return value
+
     def _bool(self, section, key, default):
         try:
-            return self._ini.getboolean(section, key, fallback=default)
+            return self._ini.getboolean(section, key, fallback=default) if self._get(section, key) else default
         except ValueError:
             raise ConfigError("[%s] %s must be yes or no" % (section, key))
 

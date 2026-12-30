@@ -23,10 +23,15 @@
   <section id="sites-part" hidden><h2>Sites</h2><div id="sites"></div></section>
   <section id="runners-part" hidden><h2>Runners</h2><div id="runners"></div></section>
   <section id="advice-part" hidden><h2>How many runners you need</h2><p id="advice-words" class="advice"></p><details><summary>Other sizes</summary><div id="advice"></div></details></section>
+  <section id="load-part" hidden><h2>Busy places, hour by hour</h2>
+    <figure><p class="key"><span><i class="busy"></i>with a job</span><span><i class="empty"></i>empty</span><span id="key-known"><i class="known"></i>counted from GitLab's jobs, before Runhold watched the runners</span></p>
+    <div id="load"></div><p id="load-tip" class="quiet tip"></p></figure>
+    <details><summary>Day by day</summary><div id="days"></div></details></section>
+  <section id="cost-part" hidden><h2>What it costs</h2><p id="cost-words" class="advice"></p><p id="cost-more" class="quiet"></p></section>
   <section><h2>Waiting <span id="n-waiting" class="count"></span></h2><div id="waiting"></div></section>
   <section><h2>Running <span id="n-running" class="count"></span></h2><div id="running"></div></section>
   <section><h2>Failed in the last 24 hours <span id="n-failed" class="count"></span></h2><div id="failed"></div><button id="more" class="plain" hidden></button></section>
-  <section><h2>Last 7 days by project</h2><div id="projects"></div></section>
+  <section><h2>Last 7 days by project</h2><div id="projects"></div><p id="cost-hint" class="quiet hint" hidden>Set a price under [cost] in runhold.ini to see what each project costs, and what empty runners cost.</p></section>
 </main>
 <footer class="quiet"><p id="licence"></p><span id="version"></span> <span>Everything here stays on this machine.</span></footer>
 </body>

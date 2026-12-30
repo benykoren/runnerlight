@@ -1,0 +1,28 @@
+# Starts a real GitLab and a real runner, gives them work, and checks what Runhold says about it.
+name: Real GitLab
+on:
+  workflow_dispatch:
+    inputs:
+      version: {description: "GitLab version", default: "19.7.0"}
+  schedule:
+    - cron: "17 3 * * 1"
+  push:
+    paths: ["tests/real/gitlab.py", ".github/workflows/real-gitlab.yml", "runhold/gitlab.py", "runhold/watcher.py"]
+permissions:
+  contents: read
+concurrency:
+  group: real-gitlab
+jobs:
+  real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.14"}
+      - run: python tests/real/gitlab.py
+        env:
+          VERSION: ${{ inputs.version || '19.7.0' }}
+      - if: failure()
+        run: docker logs --tail 60 runhold-runner; docker logs --tail 60 runhold-gitlab

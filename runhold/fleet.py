@@ -33,7 +33,7 @@ def literal(value):
 
 
 def name(key):
-    return key if re.fullmatch(r"[A-Za-z0-9_-]+", key) else json.dumps(key)
+    return key if re.fullmatch(r"[A-Za-z0-9_-]+", key) else literal(key)
 
 
 def toml(table, path=(), depth=0):
@@ -56,7 +56,7 @@ def toml(table, path=(), depth=0):
 
 def hcl(text):
     """Text as Terraform writes it: like JSON, with its own markers for templates doubled."""
-    return json.dumps(str(text)).replace("${", "$${").replace("%{", "%%{")
+    return json.dumps(str(text), ensure_ascii=False).replace("${", "$${").replace("%{", "%%{")
 
 
 def terraform(f):

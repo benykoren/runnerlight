@@ -1,0 +1,9 @@
+# Used by the tests: every part of the chart once.
+image: {repository: runhold, tag: test, pullPolicy: Never}
+gitlab: {url: "http://gitlab.invalid", groups: team, token: not-a-real-token}
+runner:
+  metricsUrls: ["http://runner.jobs.svc:9252/metrics"]
+  jobNamespaces: [jobs]
+settings:
+  cost: {month: 1400}
+metrics: {enabled: true}

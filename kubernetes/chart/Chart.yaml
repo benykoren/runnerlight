@@ -1,0 +1,7 @@
+apiVersion: v2
+name: runhold
+description: See into your GitLab CI runners. Why jobs wait, how many runners you need, and what they cost.
+type: application
+version: 0.4.0
+appVersion: "0.4.0"
+kubeVersion: ">=1.25.0-0"

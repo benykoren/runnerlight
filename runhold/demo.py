@@ -18,7 +18,7 @@ class Made:
     """Two weeks of a team whose runners are a little too few: jobs come in office hours and queue for 6 places."""
 
     def __init__(self, now):
-        dice, self.now, self.jobs = random.Random(4), now, {}
+        dice, self.now, self.jobs = random.Random(4), now, {}  # noqa: S311 - made-up jobs
         ready, free, number = now - 14 * 86400, [0.0] * SIZE, 100
         while True:
             hour = datetime.datetime.fromtimestamp(ready)
@@ -46,7 +46,7 @@ class Made:
 
     def add(self, number, status, ready, start=None, seconds=None, reason=None):
         iso = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).isoformat() if t else None
-        project = 7 + number % 3
+        project = (7, 7, 8, 7, 9, 7, 8, 9, 7, 8)[number % 10]
         self.jobs[number] = {
             "id": number, "status": status, "name": NAMES[number * 7 % 5], "stage": "test", "ref": "main" if number % 4 else "release-4.2",
             "tag_list": ["docker"], "created_at": iso(ready), "started_at": iso(start), "finished_at": iso(start + seconds) if seconds else None,
@@ -79,15 +79,28 @@ def config(port, folder=None):
     with open(os.path.join(folder, "token"), "w") as out:
         out.write("demo")
     with open(path, "w") as out:
-        out.write("[gitlab]\nurl = https://gitlab.example.com\ntoken_file = %s/token\ngroups = demo\n[runner]\nmetrics_urls = http://build-01:9252/metrics\n"
+        out.write("[gitlab]\nurl = https://gitlab.example.com\ntoken_file = %s/token\ngroups = demo\n[runner]\nmetrics_urls = http://build-01:9252/metrics\n[cost]\nmonth = 1400\n"
                   "[web]\nlisten = 127.0.0.1:%d\n[storage]\ndata_dir = %s\n" % (folder, port, folder))
     return Config(path)
 
 
-def watcher(settings):
-    made = Made(time.time())
+def used(store, made):
+    """The week as the runner's metrics would have shown it, hour by hour."""
+    ran = [(j["started_at"], j["duration"]) for j in made.jobs.values() if j["started_at"]]
+    ran = [(datetime.datetime.fromisoformat(start).timestamp(), seconds) for start, seconds in ran]
+    for hour in range(int(made.now // 3600) - 7 * 24, int(made.now // 3600) + 1):
+        begin, end = hour * 3600, min(made.now, hour * 3600 + 3600)
+        busy = sum(max(0, min(end, start + (seconds or made.now)) - max(begin, start)) for start, seconds in ran)
+        if end > begin:
+            store.add_use(begin, end - begin, SIZE, min(SIZE, busy / (end - begin)), 0)
+
+
+def watcher(settings, now=None):
+    now = now or time.time()
+    made = Made(now)
     out = Watcher(settings, Store(settings.data_dir), gitlab=made, metrics=lambda _: {
         "version": "19.7.0", "concurrent": SIZE, "running": SIZE, "machines": None})
     out._kube = made
-    out.run = lambda stop, after=None: (out.look(), stop.wait())  # one look: made-up jobs do not move
+    used(out.store, made)
+    out.run = lambda stop, after=None: (out.look(now), stop.wait())  # one look: made-up jobs do not move
     return out

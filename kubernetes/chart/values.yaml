@@ -1,0 +1,76 @@
+# The least you need:
+#   helm install runhold ./chart --namespace runhold --create-namespace \
+#     --set gitlab.url=https://gitlab.example.com --set gitlab.groups=my-group --set-file gitlab.token=./token
+# After that, NOTES says how to open the dashboard and where the password is.
+
+image:
+  repository: ghcr.io/benykoren/runhold
+  # Empty: the version of this chart.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+gitlab:
+  # The address your runners use too.
+  url: ""
+  # What to watch, separated by commas. At least one of the two. A group brings its subgroups.
+  groups: ""
+  projects: ""
+  # An access token with read_api and nothing more. Rather use existingSecret, so that it does not stay in Helm's history.
+  token: ""
+
+# A Secret of your own with the keys "gitlab-token" and "password" (as plain text). Every key in it appears as a file
+# under /secrets, for settings that name a file: gitlab-ca.pem, licence, client-secret, smtp-password.
+existingSecret: ""
+
+runner:
+  # The runner's own numbers. In GitLab's chart set metrics.enabled and service.enabled to true, then for example:
+  # - http://gitlab-runner.gitlab-runner.svc:9252/metrics
+  metricsUrls: []
+  # Where the runner makes its job pods. Runhold gets the right to list pods there, and nothing else.
+  jobNamespaces: []
+
+# Any other setting of runhold.ini, by section. Each is explained in runhold.ini.example.
+settings: {}
+#  alerts:
+#    webhook_url: https://chat.example.com/hooks/abc
+#  cost:
+#    month: 1400
+#  report:
+#    day: sunday
+#  gitlab:
+#    ca_file: /secrets/gitlab-ca.pem
+
+persistence:
+  enabled: true
+  size: 1Gi
+  # Empty: the cluster's default.
+  storageClass: ""
+  existingClaim: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  annotations: {}
+  # A Secret with the certificate. Without one the password travels in the open.
+  tlsSecret: ""
+
+# Runhold's numbers for Prometheus at /metrics: counts only, no names of jobs or projects.
+metrics:
+  enabled: false
+  serviceMonitor:
+    enabled: false
+    labels: {}
+
+resources:
+  requests: {cpu: 50m, memory: 96Mi}
+  limits: {memory: 256Mi}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}

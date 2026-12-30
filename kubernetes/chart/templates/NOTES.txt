@@ -1,0 +1,19 @@
+Runhold {{ .Chart.AppVersion }} is starting.
+
+Open the dashboard:
+{{- if .Values.ingress.enabled }}
+  http{{ if .Values.ingress.tlsSecret }}s{{ end }}://{{ .Values.ingress.host }}
+{{- else }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "runhold.name" . }} 8080:{{ .Values.service.port }}
+  http://127.0.0.1:8080
+{{- end }}
+
+Its password:
+  kubectl --namespace {{ .Release.Namespace }} get secret {{ include "runhold.secret" . }} -o go-template='{{ "{{.data.password | base64decode}}" }}'
+
+If something is missing, this says what:
+  kubectl --namespace {{ .Release.Namespace }} exec deploy/{{ include "runhold.name" . }} -- python3 /app/main.py --config /config/runhold.ini check
+{{- if not .Values.runner.metricsUrls }}
+
+Without runner.metricsUrls Runhold cannot say when your runners are full, or how many you need.
+{{- end }}

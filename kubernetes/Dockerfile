@@ -1,7 +1,9 @@
-# From the top folder: docker build -f kubernetes/Dockerfile -t registry.example.internal/runhold:0.2.0 .
-FROM python:3.13-slim
-ENV PYTHONDONTWRITEBYTECODE=1
+# From the top folder: docker build -f kubernetes/Dockerfile -t registry.example.internal/runhold:0.4.0 .
+FROM python:3.14-slim
+LABEL org.opencontainers.image.title="Runhold" org.opencontainers.image.licenses="BUSL-1.1"
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY main.py VERSION LICENSE /app/
 COPY runhold /app/runhold
-USER 10001
+USER 10001:10001
+EXPOSE 8080
 ENTRYPOINT ["python3", "/app/main.py"]

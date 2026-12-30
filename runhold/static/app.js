@@ -14,6 +14,7 @@ const span = s => {
   if (m < 60) return m + " min";
   return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min";
 };
+const money = (sign, v) => sign + (v && v < 10 ? v.toFixed(2) : Math.round(v).toLocaleString("en-US"));
 const count = (n, one, many) => n + " " + (n === 1 ? one : many);
 const link = (text, url) => {
   if (!/^https?:\/\//.test(url || "")) return make("span", text);
@@ -64,6 +65,64 @@ function verdict(d, waiting, late) {
   return "Nothing is waiting.";
 }
 
+const NS = "http://www.w3.org/2000/svg";
+const shape = (name, attributes, text) => {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const day = (at, more) => new Date(at * 1000).toLocaleDateString("en-GB", {weekday: "short", ...more});
+const few = v => String(Math.round(v * 10) / 10);
+
+let loaded = [];
+function drawLoad() {
+  const box = by("load"), wide = box.clientWidth, high = 170, foot = 20, head = 16;
+  if (!loaded.length || !wide) return;
+  const top = Math.max(1, ...loaded.map(h => Math.max(h.busy, h.places))), first = loaded[0].at, count = loaded.length;
+  const x = i => i * wide / count, y = v => head + (high - foot - head) * (1 - v / top);
+  // Steps, not a curve: each value is the average of one whole hour.
+  const steps = (value, use) => loaded.map((h, i) => use(h) && value(h) ? `M${x(i)} ${y(0)}V${y(value(h))}H${x(i + 1) + .3}V${y(0)}Z` : "").join("");
+  const svg = shape("svg", {viewBox: `0 0 ${wide} ${high}`, role: "img", "aria-label": "Busy places in each hour of the last seven days. The numbers by day are below."});
+  svg.append(shape("path", {class: "places", d: steps(h => h.places, () => true)}),
+    shape("path", {class: "busy", d: steps(h => h.busy, h => h.measured)}), shape("path", {class: "known", d: steps(h => h.busy, h => !h.measured)}));
+  let labelled = -99;
+  loaded.forEach((h, i) => {
+    if (new Date(h.at * 1000).getHours() !== 0) return;
+    svg.append(shape("line", {class: "day", x1: x(i), x2: x(i), y1: head, y2: high - foot}));
+    if (x(i) - labelled > 34 && x(i) < wide - 26) { svg.append(shape("text", {x: x(i) + 3, y: high - 5}, day(h.at))); labelled = x(i); }
+  });
+  svg.append(shape("text", {x: 0, y: 11}, few(top) + (top === 1 ? " place" : " places")));
+  const at = shape("line", {class: "at", y1: head, y2: high - foot, visibility: "hidden"});
+  svg.append(at);
+  const tip = by("load-tip"), quiet = "Point at an hour to see its numbers.";
+  tip.textContent = quiet;
+  const point = event => {
+    const i = Math.min(count - 1, Math.max(0, Math.floor((event.clientX - svg.getBoundingClientRect().left) / wide * count))), h = loaded[i];
+    at.setAttribute("x1", x(i + .5)); at.setAttribute("x2", x(i + .5)); at.setAttribute("visibility", "visible");
+    tip.textContent = `${day(h.at, {day: "numeric", month: "short"})}, ${String(new Date(h.at * 1000).getHours()).padStart(2, "0")}:00. ${few(h.busy)}${h.places ? " of " + few(h.places) : ""} places had a job, on average.`;
+  };
+  svg.addEventListener("pointermove", point); svg.addEventListener("pointerdown", point);
+  svg.addEventListener("pointerleave", () => { at.setAttribute("visibility", "hidden"); tip.textContent = quiet; });
+  box.replaceChildren(svg);
+}
+if (by("load")) new ResizeObserver(drawLoad).observe(by("load"));
+
+function showLoad(hours) {
+  by("load-part").hidden = !hours.length;
+  by("key-known").hidden = hours.every(h => h.measured);
+  // Every 15 seconds the same hours come again: do not take the graph away under somebody's finger.
+  if (JSON.stringify(hours) === JSON.stringify(loaded)) return;
+  loaded = hours;
+  drawLoad();
+  const days = new Map();
+  for (const h of hours) { const k = new Date(h.at * 1000).toDateString(); days.set(k, [...(days.get(k) || []), h]); }
+  const mean = (list, key) => list.reduce((sum, h) => sum + h[key], 0) / list.length;
+  table("days", [...days.values()], [["Day", d => day(d[0].at, {day: "numeric", month: "short"})],
+    ["Busy, average", d => few(mean(d, "busy")), true], ["Busiest hour", d => few(Math.max(...d.map(h => h.busy))), true],
+    ["Places", d => mean(d, "places") ? few(mean(d, "places")) : "–", true]], "");
+}
+
 let all = false;
 function show(d) {
   const waiting = d.open.filter(j => j.status === "pending"), running = d.open.filter(j => j.status === "running");
@@ -105,14 +164,20 @@ function show(d) {
     ["Waiting for", r => make("span", span(waited(r)), isLate(r) ? "late" : ""), true]], "No job is waiting for a runner.");
   table("running", running, [["Job", job], ["Runner", r => r.runner || "–"],
     ["Running for", r => span(r.started_at ? d.now - r.started_at : null), true]], "No job is running.");
-  const few = 8;
-  by("more").hidden = d.failed.length <= few;
+  const short = 8;
+  by("more").hidden = d.failed.length <= short;
   by("more").textContent = all ? "Show fewer" : "Show all " + d.failed.length;
   by("more").onclick = () => { all = !all; show(d); };
-  table("failed", all ? d.failed : d.failed.slice(0, few), [["Job", job], ["Why", r => reason(r.reason)], ["Ran for", r => span(r.ran), true],
+  table("failed", all ? d.failed : d.failed.slice(0, short), [["Job", job], ["Why", r => reason(r.reason)], ["Ran for", r => span(r.ran), true],
     ["Ended", r => span(d.now - r.finished_at) + " ago", true]], "No job failed.");
+  showLoad(d.load);
+  const priced = d.cost && Object.keys(d.cost.projects).length;
+  by("cost-part").hidden = !d.cost; by("cost-hint").hidden = !!d.cost;
+  by("cost-words").textContent = d.cost ? d.cost.words : "";
+  by("cost-more").textContent = d.cost ? [d.cost.change, d.cost.note].filter(Boolean).join(" ") : "";
   table("projects", d.by_project, [["Project", r => r.project], ["Jobs", r => String(r.jobs), true], ["Failed", r => String(r.failed), true],
-    ["Average wait", r => span(r.waited), true], ["Runner time", r => span(r.ran), true]], "No finished jobs yet.");
+    ["Average wait", r => span(r.waited), true], ["Runner time", r => span(r.ran), true],
+    ...(priced ? [["Cost", r => money(d.cost.currency, d.cost.projects[r.project_id] || 0), true]] : [])], "No finished jobs yet.");
   by("advice-part").hidden = !d.advice && !d.looking_back;
   by("advice-words").textContent = d.advice ? d.advice.words : d.looking_back;
   const mark = (r, text) => make("span", text, r.size === d.advice.size ? "today" : "");

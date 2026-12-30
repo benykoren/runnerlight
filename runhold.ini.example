@@ -18,12 +18,25 @@ poll_seconds = 30
 # A runner shows them when its config.toml has: listen_address = "127.0.0.1:9252"
 metrics_urls = http://127.0.0.1:9252/metrics
 
+[cost]
+# One price, and the dashboard shows what each project costs and what empty runners cost. Leave both empty to hide it.
+# Machines that are always on: what they cost together in a month.
+month =
+# Machines that an autoscaler starts and stops: the price of one for an hour, and the jobs it takes at once.
+machine_hour =
+jobs_per_machine = 1
+currency = $
+# If your projects also use other runners: names, as GitLab shows them, of the ones this price is for.
+runners =
+
 [web]
 # 127.0.0.1 is reachable from this machine only. To open it to the network, set a certificate too.
 listen = 127.0.0.1:8080
 password_file = /etc/runhold/password
 tls_cert =
 tls_key =
+# Numbers for Prometheus at /metrics, readable without a password: counts only, no names of jobs or projects.
+metrics = no
 
 # To let another Runhold read this one's numbers: a file with a key from "runhold site-key".
 site_key_file =

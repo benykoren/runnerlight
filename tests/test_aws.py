@@ -26,6 +26,7 @@ sys.path[:0] = [HERE, TOP]
 from fake import TOKEN, Fake  # noqa: E402
 from test_first_day import Terminal  # noqa: E402
 from test_paid_and_cloud import OLD  # noqa: E402
+from runhold import __version__  # noqa: E402
 
 
 def free_port():
@@ -147,7 +148,7 @@ sed -i 's/^listen = .*/listen = 127.0.0.1:%(p)d/' %(f)s/root/etc/runhold/runhold
                  "--read-token-file", self.read_token, "--max", "8", "--idle", "2", "--spot", "--wait", "2")
         made = self.runhold(*first)
         self.assertEqual(made.returncode, 0, made.stdout + made.stderr + getattr(self, "manager_said", ""))
-        self.assertIn("Ready: Runhold 0.3.0 is running", made.stdout)
+        self.assertIn("Ready: Runhold %s is running" % __version__, made.stdout)
         self.assertTrue(self.said()["ok"])
         for secret in ("glrt-new", TOKEN):
             self.assertNotIn(secret, made.stdout)

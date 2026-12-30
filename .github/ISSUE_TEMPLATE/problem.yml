@@ -1,0 +1,13 @@
+name: Something is wrong
+description: It shows the wrong thing, or does not work
+body:
+  - type: textarea
+    attributes: {label: What happened, and what did you expect?}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: "What does `runhold check` print?", description: It shows no token. Remove names you want to keep to yourself., render: text}
+  - type: input
+    attributes: {label: Versions, description: "Runhold, GitLab, GitLab Runner", placeholder: "0.4.0, 19.7, 19.7"}
+    validations: {required: true}
+  - type: dropdown
+    attributes: {label: Where do your runners run?, options: [Own servers, Kubernetes, AWS, Another cloud, Docker Machine, Shell or other]}

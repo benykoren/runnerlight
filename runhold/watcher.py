@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 
-from . import advise, licence
+from . import advise, cost, licence, load
 from .gitlab import GitLab, GitLabError, read_metrics
 from .kube import MEMORY, Kubernetes
 from .sites import ask as ask_site
@@ -79,9 +79,11 @@ class Watcher:
         self._forgot_at = 0
         self._advice, self._advice_at = None, 0
         self._misses = {}
+        self._used_at = None
+        self._load, self._load_at = [], 0
         self._lock = threading.Lock()
         self._state = {"checked_at": None, "problem": "", "warnings": [], "runners": [], "projects": 0,
-                       "why_waiting": "", "sites": [], "licence": licence.state(config, 0), "advice": None, "looking_back": ""}
+                       "why_waiting": "", "sites": [], "licence": licence.state(config, 0), "advice": None, "looking_back": "", "cost": None, "load": []}
 
     def state(self):
         with self._lock:
@@ -198,6 +200,16 @@ class Watcher:
                                 "concurrent": None, "running": 0, "machines": None})
         return runners
 
+    def _count_use(self, now, runners):
+        """What the runners were doing since the last round. A gap, or a runner that does not answer, is not counted."""
+        last, self._used_at = self._used_at, None
+        if not runners or not all(r["up"] for r in runners):
+            return
+        self._used_at = now
+        if last and 0 < now - last <= max(300, 3 * self.config.poll_seconds):
+            self.store.add_use(now, now - last, sum(r["concurrent"] or 0 for r in runners), sum(r["running"] for r in runners),
+                               sum(r["machines"] or 0 for r in runners))
+
     def why_waiting(self, runners):
         """The likeliest reason that jobs wait, from what this machine can see."""
         if not runners:
@@ -269,6 +281,7 @@ class Watcher:
         now = now or time.time()
         warnings, problem = [], ""
         runners = self._read_runners(now)
+        self._count_use(now, runners)
         try:
             self._find_projects(now, warnings)
             self._read_jobs(now, warnings, self._read_pods(warnings))
@@ -297,11 +310,15 @@ class Watcher:
         if (self.config.sites or self.config.sso) and not rights["paid"]:
             warnings.append("Several sites and single sign-on need a licence; they are off.")
         sites = self._read_sites(now, rights["paid"])
+        advice = None if looking_back else self._advise(now, room)
+        if now - self._load_at >= 300 or looking_back:
+            self._load, self._load_at = load.hours(self.config, self.store, room, now), now
         with self._lock:
             self._state = {"checked_at": now if not problem else self._state["checked_at"], "problem": problem,
                            "warnings": warnings, "runners": runners, "projects": len(self._projects),
                            "why_waiting": self.why_waiting(runners), "sites": sites, "licence": rights,
-                           "advice": None if looking_back else self._advise(now, room), "looking_back": looking_back}
+                           "advice": advice, "looking_back": looking_back,
+                           "cost": cost.figures(self.config, self.store, room, now, advice), "load": self._load}
 
     def run(self, stop, after=lambda: None):
         while not stop.is_set():

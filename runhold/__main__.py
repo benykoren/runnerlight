@@ -10,7 +10,7 @@ import threading
 import time
 import webbrowser
 
-from . import __version__, advise, aws, demo, fleet, licence, migrate, report, setup
+from . import __version__, advise, aws, cost, demo, fleet, licence, migrate, report, setup
 from .alerts import Teller
 from .config import DEFAULT_PATH, Config, ConfigError
 from .gitlab import GitLab, GitLabError, read_metrics
@@ -22,8 +22,12 @@ from .watcher import Watcher
 from .web import hash_password, make_server
 
 
+def has_password(config):
+    return bool(config.password_text) or bool(config.password_file) and os.path.isfile(config.password_file)
+
+
 def serve(config, no_password=False, watcher=None):
-    if not no_password and (not config.password_file or not os.path.isfile(config.password_file)):
+    if not no_password and not has_password(config):
         print("No dashboard password yet. Run: runhold set-password", file=sys.stderr)
     store = watcher.store if watcher else Store(config.data_dir)
     watcher, teller, stop = watcher or Watcher(config, store), Teller(config, store), threading.Event()
@@ -33,7 +37,8 @@ def serve(config, no_password=False, watcher=None):
 
     def after():
         teller.tell()
-        report.send_when_due(config, store, teller, advice=watcher.state()["advice"])
+        state = watcher.state()
+        report.send_when_due(config, store, teller, advice=state["advice"], cost=state["cost"])
 
     watching = threading.Thread(target=watcher.run, args=(stop, after), daemon=True)
     watching.start()
@@ -119,7 +124,7 @@ def check(config):
         print("note     no runner is watched directly ([runner] metrics_urls is empty)")
     if not (config.webhook_url or config.smtp_host):
         print("note     alerts show on the dashboard only (no webhook or mail server is set)")
-    line(bool(config.password_file) and os.path.isfile(config.password_file), "dashboard password is set")
+    line(has_password(config), "dashboard password is set")
     return 1 if bad else 0
 
 
@@ -155,22 +160,27 @@ def test_alert(config):
     return 0 if worked else 1
 
 
-def show_report(config):
-    store = Store(config.data_dir)
-    print(report.text(store))
-    store.close()
-    return 0
-
-
-def show_advice(config):
-    store = Store(config.data_dir)
+def room_now(config):
+    """How many jobs the watched runners take at once."""
     room = 0
     for url in config.metrics_urls:
         try:
             room += read_metrics(url)["concurrent"] or 0
         except GitLabError as error:
             print("The runner at %s: %s" % (url, error), file=sys.stderr)
-    found = advise.advice(store.finished(time.time() - advise.DAYS * 86400), room)
+    return room
+
+
+def show_report(config):
+    store = Store(config.data_dir)
+    print(report.text(store, cost=cost.figures(config, store, room_now(config) if config.cost_month else 0, time.time())))
+    store.close()
+    return 0
+
+
+def show_advice(config):
+    store = Store(config.data_dir)
+    found = advise.advice(store.finished(time.time() - advise.DAYS * 86400), room_now(config))
     store.close()
     print(found["words"])
     for row in found["table"]:

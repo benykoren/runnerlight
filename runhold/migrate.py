@@ -200,7 +200,9 @@ def convert(text):
              "GitLab removes Docker Machine in version 20.0, planned for May 2027. The old and the new runner can work side by side, "
              "so nothing has to stop.", ""]
     if len(runners) > len(todo):
-        lines += ["%d other runners in this file do not use Docker Machine. Leave them as they are." % (len(runners) - len(todo)), ""]
+        others = len(runners) - len(todo)
+        lines += ["One other runner in this file does not use Docker Machine. Leave it as it is." if others == 1 else
+                  "%d other runners in this file do not use Docker Machine. Leave them as they are." % others, ""]
     variables = []
     for raw in todo:
         one = Runner(raw, concurrent, taken)

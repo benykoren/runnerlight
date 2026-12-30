@@ -1,0 +1,9 @@
+{{- if not (or .Values.gitlab.groups .Values.gitlab.projects) }}{{ fail "say what to watch: gitlab.groups or gitlab.projects" }}{{ end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "runhold.name" . }}
+  labels: {{- include "runhold.labels" . | nindent 4 }}
+data:
+  runhold.ini: |
+    {{- include "runhold.ini" . | trim | nindent 4 }}

@@ -1,0 +1,8 @@
+name: Something is missing
+description: A question about your runners that Runhold does not answer
+body:
+  - type: textarea
+    attributes: {label: What do you want to know or do, description: The situation is worth more than the solution.}
+    validations: {required: true}
+  - type: input
+    attributes: {label: About how many jobs run at once in your setup?}
