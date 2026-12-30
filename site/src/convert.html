@@ -27,12 +27,12 @@
 <section><h2>The order to do it in</h2><ol id="steps"></ol><p>The old and the new runner can work side by side, so nothing has to stop. When the new one has done all the work for a few days, unregister the old one and remove the machines that <code>docker-machine ls</code> still shows.</p>
 <details id="image" hidden><summary>How to make the image</summary><pre id="image-text"></pre></details></section>
 <section class="next"><h2>Rather have it done?</h2>
-<p>On AWS, Runnerlight reads the same file and sets all of this up in your own account with one command. It shows what it will make and asks first.</p>
+<p>On AWS, Runnerlight reads the same file and sets all of this up in your own account with one command. It shows what it will make and asks first. This has run against a simulation of AWS only, so use a test account first.</p>
 <pre>python3 main.py aws up --from /etc/gitlab-runner/config.toml</pre>
 <p><a href="REPO_URL">Get Runnerlight on GitHub</a></p></section>
 </div>
 </main>
-<footer><p>These files have been checked for their form, not applied to every kind of account. Read them before you use them.</p>
+<footer><p>These files have been checked for their form, not yet applied in a real AWS account. Read them before you use them.</p>
 <p>GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Runnerlight is not affiliated with, endorsed, sponsored or approved by GitLab Inc.</p></footer>
 <!--SCRIPT-->
 </body>

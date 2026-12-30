@@ -8,11 +8,14 @@ One file goes in. It installs GitLab's official runner next to a dashboard that 
 
 **Status: 0.4, early.** Tested against a real GitLab 19.7 with its runner, a real systemd and a real Kubernetes cluster (see `tests/real`). AWS only against a simulation, and single sign-on only against a stand-in. Try it beside what you have before you rely on it.
 
+**[Live demo](https://benykoren.github.io/runnerlight/demo.html)** with made-up jobs · **[Convert a Docker Machine config.toml](https://benykoren.github.io/runnerlight/convert.html)** in the browser
+
 ## See it now
 
 You need Python 3.9. Nothing is installed.
 
 ```sh
+git clone https://github.com/benykoren/runnerlight && cd runnerlight
 python3 main.py demo    # made-up jobs, no GitLab
 python3 main.py try     # your own GitLab: asks for its address and a read-only token
 ```
@@ -26,7 +29,6 @@ python3 main.py try     # your own GitLab: asks for its address and a read-only 
 - **Nothing to fetch.** The dashboard is plain Python with no packages to install.
 - **Nothing depends on it.** If Runnerlight stops, your jobs keep running.
 - **It says what to do.** "With room for 8 jobs at once instead of 6, 95% of the jobs would wait up to 2 min instead of 9." It plays your last two weeks again with other sizes. If today's size does not come out like what really happened, it says so and gives no advice.
-
 - **It says what it costs.** Give it your monthly bill, or the price of a machine, and it shows the cost of each project and of runners with no job on them.
 
 ## Leaving Docker Machine
@@ -37,7 +39,7 @@ GitLab removes Docker Machine in version 20.0, planned for May 2027. This reads 
 python3 main.py migrate /etc/gitlab-runner/config.toml
 ```
 
-No Python at hand? `tools/make-site.py` builds a page that does the same in a browser, also without internet.
+No Python at hand? [This page](https://benykoren.github.io/runnerlight/convert.html) does the same in your browser. Your file stays in the page, and you can save the page and use it without internet.
 
 The command needs Python 3.11 and nothing else, changes nothing, and sends nothing. Keys from the old file never reach the list or the Terraform. For Google Cloud and Azure it writes the runner's settings, not the Terraform.
 
@@ -111,6 +113,8 @@ They go to a webhook that takes `{"text": "..."}` (Mattermost, Slack, your own) 
 The week in numbers goes out by the same ways if you set `[report] day`. `sudo runnerlight report` prints it any time.
 
 ## Kubernetes
+
+There is no ready image yet, so build one first:
 
 ```sh
 docker build -f kubernetes/Dockerfile -t registry.example.com/runnerlight:0.4.0 . && docker push registry.example.com/runnerlight:0.4.0

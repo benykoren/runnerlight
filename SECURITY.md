@@ -1,6 +1,6 @@
 # Security
 
-**Found a weakness?** Please do not open an issue. Use "Report a vulnerability" on the Security tab of this repository, or write to bnykor@gmail.com. You get an answer within five working days. Fixes go into the newest version.
+**Found a weakness?** Please do not open an issue. Use "Report a vulnerability" on the Security tab of this repository, or write to bnykor@gmail.com. One person maintains this, so an answer can take some days. Fixes go into the newest version.
 
 ## What Runnerlight can and cannot do
 

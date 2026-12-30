@@ -1,6 +1,6 @@
 # Changes
 
-## 0.4.0 (not released yet)
+## 0.4.0
 
 New
 - **Busy places, hour by hour**: a graph of the last week, so that peaks and empty hours are plain to see. On the first day it is drawn from GitLab's jobs.

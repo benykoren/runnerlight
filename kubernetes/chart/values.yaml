@@ -1,10 +1,12 @@
 # The least you need:
 #   helm install runnerlight ./chart --namespace runnerlight --create-namespace \
+#     --set image.repository=registry.example.com/runnerlight \
 #     --set gitlab.url=https://gitlab.example.com --set gitlab.groups=my-group --set-file gitlab.token=./token
 # After that, NOTES says how to open the dashboard and where the password is.
 
 image:
-  repository: ghcr.io/benykoren/runnerlight
+  # There is no public image yet. Build it (see the README) and name it here.
+  repository: ""
   # Empty: the version of this chart.
   tag: ""
   pullPolicy: IfNotPresent
