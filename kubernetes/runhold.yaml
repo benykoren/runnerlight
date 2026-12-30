@@ -1,0 +1,136 @@
+# Runhold inside a cluster. Before you apply it:
+#   1. Put your image's address below (build it with the Dockerfile, or load the one from the bundle).
+#   2. Fill in runhold.ini, and the namespace of your runner's job pods in the last two objects.
+#   3. Make the secret:
+#      kubectl -n runhold create secret generic runhold --from-literal=gitlab-token=... --from-file=password=./password
+#      The password file is made with: runhold --config a-local-copy.ini set-password
+# Then: kubectl apply -f runhold.yaml && kubectl -n runhold port-forward service/runhold 8080
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: runhold
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: runhold
+  namespace: runhold
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runhold
+  namespace: runhold
+data:
+  runhold.ini: |
+    [gitlab]
+    url = https://gitlab.example.internal
+    token_file = /secrets/gitlab-token
+    groups = my-group
+    [runner]
+    # The runner's own metrics: turn them on in its Helm chart, with a service in front.
+    metrics_urls = http://gitlab-runner.gitlab-runner.svc:9252/metrics
+    [kubernetes]
+    namespaces = gitlab-runner
+    [web]
+    listen = 0.0.0.0:8080
+    password_file = /secrets/password
+    [alerts]
+    webhook_url =
+    [storage]
+    data_dir = /data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: runhold
+  namespace: runhold
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runhold
+  namespace: runhold
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # one history file, one writer
+  selector:
+    matchLabels: {app: runhold}
+  template:
+    metadata:
+      labels: {app: runhold}
+    spec:
+      serviceAccountName: runhold
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: runhold
+          image: registry.example.internal/runhold:0.2.0
+          args: ["--config", "/config/runhold.ini", "serve"]
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+            initialDelaySeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: secrets, mountPath: /secrets, readOnly: true}
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: config
+          configMap: {name: runhold}
+        - name: secrets
+          secret: {secretName: runhold}
+        - name: data
+          persistentVolumeClaim: {claimName: runhold}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: runhold
+  namespace: runhold
+spec:
+  selector: {app: runhold}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+# May list pods in the runner's namespace, and nothing else: no logs, no secrets, no changes.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: runhold
+  namespace: gitlab-runner
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: runhold
+  namespace: gitlab-runner
+subjects:
+  - kind: ServiceAccount
+    name: runhold
+    namespace: runhold
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: runhold

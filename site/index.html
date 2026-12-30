@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runhold: see into your GitLab CI runners</title>
+<meta name="description" content="Why jobs wait, what broke, and how to leave Docker Machine before GitLab 20.0. Runs on your own machines.">
+<style>
+:root{color-scheme:light dark;--ground:#f3f5f4;--sheet:#fff;--ink:#17211f;--quiet:#5a6865;--line:#d6dddb;--busy:#1f6f63;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--ground:#101615;--sheet:#182120;--ink:#e6edeb;--quiet:#9aaaa6;--line:#2c3937;--busy:#5cc4b2;--on:#101615}}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main,footer{max-width:920px;margin:0 auto;padding:0 22px}
+.brand{display:block;padding-top:26px;font-weight:700}
+h1{font-size:clamp(32px,6.4vw,56px);line-height:1.08;letter-spacing:-.03em;margin:64px 0 18px;max-width:17ch;text-wrap:balance}
+.lead{font-size:20px;max-width:56ch;color:var(--quiet);margin:0 0 28px}
+h2{font-size:25px;letter-spacing:-.015em;margin:72px 0 14px;text-wrap:balance}
+p,li{max-width:64ch}li{margin:8px 0}ul{padding-left:20px}
+a{color:inherit;text-underline-offset:4px}
+.go{display:inline-block;background:var(--busy);color:var(--on);text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;margin:0 18px 8px 0}
+:focus-visible{outline:2px solid var(--busy);outline-offset:3px}
+img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin-top:44px}
+pre{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:16px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.paid{border-top:1px solid var(--line);margin-top:72px;padding-top:4px}
+footer{color:var(--quiet);font-size:13px;margin-top:72px;padding-bottom:40px}
+</style>
+</head>
+<body>
+<main>
+<span class="brand">Runhold</span>
+<h1>Know why your CI jobs wait, and what to do</h1>
+<p class="lead">A dashboard for GitLab™ runners on your servers, in Kubernetes or in the cloud. It runs inside your network, and it moves you off Docker Machine before GitLab 20.0.</p>
+<a class="go" href="REPO_URL">Get it on GitHub</a><a href="#price">Price</a>
+<img src="dashboard.png" width="1200" height="900" alt="The dashboard says that one job has waited more than 10 minutes because every runner is full, above lists of waiting and running jobs.">
+
+<h2>Look at your own GitLab in a few minutes</h2>
+<p>Nothing to install. It asks for a read-only token, reads your last two weeks and tells you how many jobs your runners should take at once.</p>
+<pre>python3 main.py try</pre>
+
+<h2>Still on Docker Machine? It goes away in May 2027</h2>
+<p>On AWS, one command reads your old settings and sets up GitLab's own autoscaler beside them, in your account. It shows what it will make and asks first. The old runner keeps working until you turn it off.</p>
+<pre>python3 main.py aws up --from /etc/gitlab-runner/config.toml</pre>
+<p>Rather do it yourself? <code>migrate</code> writes the same as files, with a list of what to check.</p>
+
+<h2>Nothing reaches in, nothing goes out</h2>
+<ul>
+<li>Runhold asks GitLab for news, so it needs no webhook and no open port.</li>
+<li>No telemetry and no licence server. History stays in one file on your machine.</li>
+<li>The dashboard is plain Python with no packages to install.</li>
+</ul>
+
+<h2>Updates arrive as a file and can go back</h2>
+<pre>tar -xzf runhold-0.3.0-linux-amd64.tar.gz
+cd runhold-0.3.0-linux-amd64
+sudo ./install.sh</pre>
+<p>Every file is checked before anything changes. If the new version does not answer, the old one returns by itself.</p>
+
+<h2>It tells you why a job waits</h2>
+<p>Every runner is full, no runner answers, no runner has the job's tags, or no Kubernetes node has room. The alert goes to your own chat or mail server, once when it starts and once when it is solved.</p>
+
+<section class="paid" id="price">
+<h2>Free up to 20 jobs at once</h2>
+<p>Above that size a licence starts at $3,000 a year. It also puts several sites on one page and adds single sign-on. Nothing stops working when you outgrow the free size: you see a notice.</p>
+<a class="go" href="mailto:CONTACT_EMAIL?subject=Runhold%20licence">Ask for a licence</a>
+</section>
+</main>
+<footer>
+<p>Version 0.3 is early: try it beside what you have before you rely on it.</p>
+<p>GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Runhold is not affiliated with, endorsed, sponsored or approved by GitLab Inc.</p>
+</footer>
+</body>
+</html>

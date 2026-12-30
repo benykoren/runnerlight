@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runhold</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <strong class="brand">Runhold</strong>
+  <span id="checked" class="quiet"></span>
+  <a href="/report.txt">Weekly report</a>
+  <form method="post" action="/logout"><button class="plain">Sign out</button></form>
+</header>
+<main>
+  <section aria-live="polite">
+    <h1 id="verdict">Reading GitLab…</h1>
+    <p id="why" class="quiet"></p>
+    <ul id="notes" class="notes"></ul>
+  </section>
+  <section id="sites-part" hidden><h2>Sites</h2><div id="sites"></div></section>
+  <section id="runners-part" hidden><h2>Runners</h2><div id="runners"></div></section>
+  <section id="advice-part" hidden><h2>How many runners you need</h2><p id="advice-words" class="advice"></p><details><summary>Other sizes</summary><div id="advice"></div></details></section>
+  <section><h2>Waiting <span id="n-waiting" class="count"></span></h2><div id="waiting"></div></section>
+  <section><h2>Running <span id="n-running" class="count"></span></h2><div id="running"></div></section>
+  <section><h2>Failed in the last 24 hours <span id="n-failed" class="count"></span></h2><div id="failed"></div><button id="more" class="plain" hidden></button></section>
+  <section><h2>Last 7 days by project</h2><div id="projects"></div></section>
+</main>
+<footer class="quiet"><p id="licence"></p><span id="version"></span> <span>Everything here stays on this machine.</span></footer>
+</body>
+</html>

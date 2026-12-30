@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runhold: sign in</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body class="door">
+<form id="login">
+  <strong class="brand">Runhold</strong>
+  <a id="sso" class="button" href="/sso/start" hidden>Sign in with your company account</a>
+  <label for="password">Dashboard password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+  <button>Sign in</button>
+  <p id="login-problem" role="alert"></p>
+</form>
+</body>
+</html>

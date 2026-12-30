@@ -1,0 +1,77 @@
+# Runhold's settings. After a change: systemctl restart runhold
+# Check them first with: runhold check
+
+[gitlab]
+# The address your runners use too.
+url = https://gitlab.example.internal
+# A file with one line: an access token with the read_api scope, and nothing more.
+token_file = /etc/runhold/gitlab-token
+# What to watch, separated by commas. A group brings its subgroups.
+groups =
+projects =
+# Your own certificate authority, if GitLab's certificate comes from one.
+ca_file =
+poll_seconds = 30
+
+[runner]
+# Metrics of the runners in this network, separated by commas.
+# A runner shows them when its config.toml has: listen_address = "127.0.0.1:9252"
+metrics_urls = http://127.0.0.1:9252/metrics
+
+[web]
+# 127.0.0.1 is reachable from this machine only. To open it to the network, set a certificate too.
+listen = 127.0.0.1:8080
+password_file = /etc/runhold/password
+tls_cert =
+tls_key =
+
+# To let another Runhold read this one's numbers: a file with a key from "runhold site-key".
+site_key_file =
+
+[kubernetes]
+# Namespaces where GitLab's runner makes its job pods. Shows why a pod does not start, or ran out of memory.
+# Inside the cluster nothing else is needed; from outside, set url, token_file and ca_file too.
+namespaces =
+
+[alerts]
+waiting_minutes = 10
+running_minutes = 180
+# Mattermost, Slack or your own service: receives {"text": "..."}
+webhook_url =
+smtp_host =
+smtp_port = 25
+smtp_starttls = no
+smtp_user =
+smtp_password_file =
+mail_from =
+mail_to =
+
+[report]
+# The week in numbers, to the same webhook and mail. Empty: off. "runhold report" shows it any time.
+day =
+hour = 8
+
+[storage]
+data_dir = /var/lib/runhold
+keep_days = 30
+
+# ---- With a licence ----
+
+[licence]
+# Default: a file named "licence" next to this one.
+file =
+
+[sso]
+# Any OpenID Connect provider; GitLab itself is one. Address to register there: <public_url>/sso/back
+issuer =
+client_id =
+client_secret_file =
+public_url =
+# Who may enter: at least one of these.
+allowed_groups =
+allowed_emails =
+
+# One part for each other site, with the name after the colon:
+# [site:haifa]
+# url = https://runhold.haifa.example.internal
+# key_file = /etc/runhold/haifa-key
